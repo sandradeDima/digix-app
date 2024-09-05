@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "625445142717",
+    "project_id": "digixpoker",
+    "storage_bucket": "digixpoker.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:625445142717:android:c96e46aaddc99f6e4d37d4",
+        "android_client_info": {
+          "package_name": "com.dima.digixpoker"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCbA54-N9kQNpJp0noZd1fIVYuZt1xUeGg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
