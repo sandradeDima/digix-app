@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:com.dima.digixpoker/app/data/models/Carta.dart';
+
 class Jugador {
   final int id;
   final String name;
@@ -9,6 +11,7 @@ class Jugador {
   final String profilePhotoPath;
   final List<Detalle>? detalle;
 
+
   Jugador({
     required this.id,
     required this.name,
@@ -17,6 +20,7 @@ class Jugador {
     required this.saldo,
     required this.profilePhotoPath,
     this.detalle,
+
   });
 
   factory Jugador.fromJson(String str) => Jugador.fromMap(json.decode(str));
@@ -41,6 +45,7 @@ class Jugador {
     "saldo": saldo,
     "profile_photo_path": profilePhotoPath,
     "detalle": (detalle!=null )?List<dynamic>.from(detalle!.map((x) => x.toMap())):null,
+
   };
 }
 
@@ -53,6 +58,8 @@ class Detalle {
   final int isBigBlind;
   final String montoApuesta;
   final String posicionJugadorEnSilla;
+  final int apuesta;
+  final List<Carta>? cartas;
 
   Detalle({
     required this.id,
@@ -63,6 +70,8 @@ class Detalle {
     required this.isBigBlind,
     required this.montoApuesta,
     required this.posicionJugadorEnSilla,
+    required this.apuesta,
+    this.cartas,
   });
 
   factory Detalle.fromJson(String str) => Detalle.fromMap(json.decode(str));
@@ -78,6 +87,8 @@ class Detalle {
     isBigBlind: json["is_big_blind"],
     montoApuesta: json["monto_apuesta"].toString(),
     posicionJugadorEnSilla: json["posicion_jugador_en_silla"],
+    apuesta: json["apuesta"],
+    cartas: (json["cartas"]!=null)?List<Carta>.from(json["cartas"].map((x) => Carta.fromMap(x))):null,
   );
 
   Map<String, dynamic> toMap() => {
@@ -89,6 +100,8 @@ class Detalle {
     "is_big_blind": isBigBlind,
     "monto_apuesta": montoApuesta,
     "posicion_jugador_en_silla": posicionJugadorEnSilla,
+    "apuesta": apuesta,
+    "cartas": (cartas!=null)?List<Carta>.from(cartas!.map((x) => x.toMap())):null,
   };
 }
 

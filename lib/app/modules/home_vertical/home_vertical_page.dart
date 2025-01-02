@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:com.dima.digixpoker/app/data/models/Jugador.dart';
 import 'package:com.dima.digixpoker/app/modules/home_vertical/home_vertical_controller.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -30,15 +31,12 @@ class HomeVerticalPage extends StatelessWidget {
                 onTap: _.logout,
                 child: const Icon(FontAwesomeIcons.bars, color: Colors.white,size: 30,)),
           ),
-
-
           Mesa(),
           CuadroVerde(),
           Fichas(),
           Apuesta(),
-
           ///cover
-          if(_.en_espera.isFalse)
+          if(_.pusherController.en_espera.isTrue)
             Container(
               width: double.infinity,
               height: double.infinity,
@@ -50,7 +48,6 @@ class HomeVerticalPage extends StatelessWidget {
                     child: Text("Esperando Inicio del Juego", style: TextStyle(color: Colors.black, fontSize: 30, fontWeight: FontWeight.bold),)),
               ),
             ),
-
         ],
       ),)
     ));
@@ -308,140 +305,139 @@ class Mesa extends StatelessWidget {
               child: Image.asset("assets/images/logo-digix.png", width: 150,),
             ),
 
-
             //cartasMesa
             if(_.mostrarCartasMesa)
-            Positioned(
-              top: 225,
-              left: 199,
-                child:Container(
-                  width: 200,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Container(
-                        height: 60,
-                        width: 45,
-                        padding: EdgeInsets.all(3),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(5),
-                          boxShadow: kboxShadow,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              child: Column(
+              Positioned(
+                  top: 225,
+                  left: 199,
+                  child:Container(
+                    width: 200,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          height: 60,
+                          width: 45,
+                          padding: EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(5),
+                            boxShadow: kboxShadow,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                child: Column(
 
-                                children: [
-                                  Text("A", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold,height: .8, color: Colors.red),),
-                                  Text("♦", style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold,height: .8, color: Colors.red),)
-                                ],
+                                  children: [
+                                    Text("A", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold,height: .8, color: Colors.red),),
+                                    Text("♦", style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold,height: .8, color: Colors.red),)
+                                  ],
+                                ),
                               ),
-                            ),
-                            Container(
-                              margin: EdgeInsets.only(top: 7),
-                              alignment: Alignment.topRight,
-                              child: Text("♦", style: TextStyle(fontSize:22, fontWeight: FontWeight.bold,height: .8, color: Colors.red),)
-                            ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        height: 60,
-                        width: 45,
-                        padding: EdgeInsets.all(3),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(5),
-                          boxShadow: kboxShadow,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              child: Column(
-
-                                children: [
-                                  Text("A", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold,height: .8, color: Colors.black),),
-                                  Text("♠", style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold,height: .8, color: Colors.black),)
-                                ],
+                              Container(
+                                  margin: EdgeInsets.only(top: 7),
+                                  alignment: Alignment.topRight,
+                                  child: Text("♦", style: TextStyle(fontSize:22, fontWeight: FontWeight.bold,height: .8, color: Colors.red),)
                               ),
-                            ),
-                            Container(
-                                margin: EdgeInsets.only(top: 7),
-                              alignment: Alignment.bottomRight,
-                              child:  Text("♠", style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold,height: .8, color: Colors.black),)
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                      Container(
-                        height: 60,
-                        width: 45,
-                        padding: EdgeInsets.all(3),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(5),
-                          boxShadow: kboxShadow,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              child: Column(
+                        Container(
+                          height: 60,
+                          width: 45,
+                          padding: EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(5),
+                            boxShadow: kboxShadow,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                child: Column(
 
-                                children: [
-                                  Text("A", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold,height: .8, color: Colors.red),),
-                                  Text( "♥", style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold,height: .8, ),),
-
-                                ],
+                                  children: [
+                                    Text("A", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold,height: .8, color: Colors.black),),
+                                    Text("♠", style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold,height: .8, color: Colors.black),)
+                                  ],
+                                ),
                               ),
-                            ),
-                            Container(
-                                margin: EdgeInsets.only(top: 7),
-                                alignment: Alignment.bottomRight,
-                                child:  Text("♥", style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold,height: .8, color: Colors.black),)
-                            ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        height: 60,
-                        width: 45,
-                        padding: EdgeInsets.all(3),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(5),
-                          boxShadow: kboxShadow,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              child: Column(
-
-                                children: [
-                                  Text("A", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold,height: .8, color: Colors.black),),
-                                  Text( "♣", style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold,height: .8, ),),
-
-                                ],
+                              Container(
+                                  margin: EdgeInsets.only(top: 7),
+                                  alignment: Alignment.bottomRight,
+                                  child:  Text("♠", style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold,height: .8, color: Colors.black),)
                               ),
-                            ),
-                            Container(
-                                margin: EdgeInsets.only(top: 7),
-                                alignment: Alignment.bottomRight,
-                                child:  Text("♣", style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold,height: .8, color: Colors.black),)
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                        Container(
+                          height: 60,
+                          width: 45,
+                          padding: EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(5),
+                            boxShadow: kboxShadow,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                child: Column(
 
-                  ),
-                )
-            ),
+                                  children: [
+                                    Text("A", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold,height: .8, color: Colors.red),),
+                                    Text( "♥", style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold,height: .8, ),),
+
+                                  ],
+                                ),
+                              ),
+                              Container(
+                                  margin: EdgeInsets.only(top: 7),
+                                  alignment: Alignment.bottomRight,
+                                  child:  Text("♥", style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold,height: .8, color: Colors.black),)
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          height: 60,
+                          width: 45,
+                          padding: EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(5),
+                            boxShadow: kboxShadow,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                child: Column(
+
+                                  children: [
+                                    Text("A", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold,height: .8, color: Colors.black),),
+                                    Text( "♣", style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold,height: .8, ),),
+
+                                  ],
+                                ),
+                              ),
+                              Container(
+                                  margin: EdgeInsets.only(top: 7),
+                                  alignment: Alignment.bottomRight,
+                                  child:  Text("♣", style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold,height: .8, color: Colors.black),)
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+
+                    ),
+                  )
+              ),
             //pot
             const Positioned(
               top: 150,
@@ -469,7 +465,7 @@ class Mesa extends StatelessWidget {
 
                   children: [
                     const Text("TÚ", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold,),),
-                    Text("Bet: \$${_.totalApuesta}", style: const TextStyle(color: Color(0xff71fdae), fontSize: 18, fontWeight: FontWeight.bold, height: .5 ),),
+                    Text("Bet: \$${_.pusherController.jugadorLocal!.value.detalle!.first.apuesta}", style: const TextStyle(color: Color(0xff71fdae), fontSize: 18, fontWeight: FontWeight.bold, height: .5 ),),
                   ],
                 ),
               ),
@@ -545,711 +541,713 @@ class Mesa extends StatelessWidget {
 
 
             //fichasIconos
-           if(_.checkFold=="")
-            ...[
-             //iconos fichas izquierda
-             Positioned(
-               top: 160,
-               left: 220,
-               child: Transform(
-                   transform: Matrix4.identity()
-                     ..rotateZ(4.29),
-                   child: Image.asset("assets/images/icono-fichas.png", width: 30,)),
-             ),
-             Positioned(
-               top: 235,
-               left: 180,
-               child: Transform(
-                   transform: Matrix4.identity()
-                     ..rotateZ(3.6),
-                   child: Image.asset("assets/images/icono-fichas.png", width: 30,)),
-             ),
-             Positioned(
-               top: 320,
-               left: 180,
-               child: Transform(
-                   transform: Matrix4.identity()
-                     ..rotateZ(3.18),
-                   child: Image.asset("assets/images/icono-fichas.png", width: 30,)),
-             ),
-             Positioned(
-               top: 470,
-               left: 180,
-               child: Transform(
-                   transform: Matrix4.identity()
-                     ..rotateZ(3.18),
-                   child: Image.asset("assets/images/icono-fichas.png", width: 30,)),
-             ),
-             //iconos fichas derecha
-             Positioned(
-               top: 133,
-               right: 240,
-               child: Transform(
-                   transform: Matrix4.identity()
-                     ..rotateZ(-1.1),
-                   child: Image.asset("assets/images/icono-fichas.png", width: 30,)),
-             ),
-             Positioned(
-               top: 175,
-               right: 180,
-               child: Transform(
-                   transform: Matrix4.identity()
-                     ..rotateZ(-0.4),
-                   child: Image.asset("assets/images/icono-fichas.png", width: 30,)),
-             ),
-             Positioned(
-               top: 265,
-               right: 150,
-               child: Image.asset("assets/images/icono-fichas.png", width: 30,),
-             ),
-             Positioned(
-               top: 415,
-               right: 150,
-               child: Image.asset("assets/images/icono-fichas.png", width: 30,),
-             ),
-           ],
+            if(1>0)
+              ...[
+                //iconos fichas izquierda
+                Positioned(
+                  top: 110,
+                  left: 200,
+                  child: Column(
+                        children: [
+                          Image.asset("assets/images/ficha_amarilla.png", width: 20,),
+                          Text("12000", style: TextStyle(color: Colors.white),),
+                        ],
+                      ),
+                ),
+                Positioned(
+                  top: 235,
+                  left: 180,
+                  child: Transform(
+                      transform: Matrix4.identity()
+                        ..rotateZ(3.6),
+                      child: Image.asset("assets/images/icono-fichas.png", width: 30,)),
+                ),
+                Positioned(
+                  top: 320,
+                  left: 180,
+                  child: Transform(
+                      transform: Matrix4.identity()
+                        ..rotateZ(3.18),
+                      child: Image.asset("assets/images/icono-fichas.png", width: 30,)),
+                ),
+                Positioned(
+                  top: 470,
+                  left: 180,
+                  child: Transform(
+                      transform: Matrix4.identity()
+                        ..rotateZ(3.18),
+                      child: Image.asset("assets/images/icono-fichas.png", width: 30,)),
+                ),
+                //iconos fichas derecha
+                Positioned(
+                  top: 133,
+                  right: 240,
+                  child: Transform(
+                      transform: Matrix4.identity()
+                        ..rotateZ(-1.1),
+                      child: Image.asset("assets/images/icono-fichas.png", width: 30,)),
+                ),
+                Positioned(
+                  top: 175,
+                  right: 180,
+                  child: Transform(
+                      transform: Matrix4.identity()
+                        ..rotateZ(-0.4),
+                      child: Image.asset("assets/images/icono-fichas.png", width: 30,)),
+                ),
+                Positioned(
+                  top: 265,
+                  right: 150,
+                  child: Image.asset("assets/images/icono-fichas.png", width: 30,),
+                ),
+                Positioned(
+                  top: 415,
+                  right: 150,
+                  child: Image.asset("assets/images/icono-fichas.png", width: 30,),
+                ),
+              ],
 
             //allIn Call
-            if(_.checkFold=="")
-            ...[
-              Positioned(
-                  left: 130,
-                  top: 423,
-                  child: Container(
-                    padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
-                    decoration: BoxDecoration(
-                      color: (_.allInCall=="CALL")?_.colorCall:_.colorAll,
-                      borderRadius: BorderRadius.circular(3),
+            if(1>0)
+              ...[
+                Positioned(
+                    left: 130,
+                    top: 423,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+                      decoration: BoxDecoration(
+                        color: (_.allInCall=="CALL")?_.colorCall:_.colorAll,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                      child: RotatedBox(
+                          quarterTurns: 3,
+                          child: Text(_.allInCall, style: TextStyle(color: Colors.white, fontSize: 10),)),
+                    )
+                ),
+                Positioned(
+                    left: 130,
+                    top: 274,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+                      decoration: BoxDecoration(
+                        color: (_.allInCall=="CALL")?_.colorCall:_.colorAll,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                      child: RotatedBox(
+                          quarterTurns: 3,
+                          child: Text(_.allInCall, style: TextStyle(color: Colors.white, fontSize: 10),)),
+                    )
+                ),
+                Positioned(
+                  left: 153,
+                  top: 171,
+                  child: Transform(
+                    transform: Matrix4.identity()
+                      ..rotateZ(0.44),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+                      decoration: BoxDecoration(
+                        color:(_.allInCall=="CALL")?_.colorCall:_.colorAll,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                      child: RotatedBox(
+                          quarterTurns: 3,
+                          child: Text(_.allInCall, style: TextStyle(color: Colors.white, fontSize: 10),)),
                     ),
-                    child: RotatedBox(
-                        quarterTurns: 3,
-                        child: Text(_.allInCall, style: TextStyle(color: Colors.white, fontSize: 10),)),
-                  )
-              ),
-              Positioned(
-                  left: 130,
-                  top: 274,
-                  child: Container(
-                    padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
-                    decoration: BoxDecoration(
-                      color: (_.allInCall=="CALL")?_.colorCall:_.colorAll,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                    child: RotatedBox(
-                        quarterTurns: 3,
-                        child: Text(_.allInCall, style: TextStyle(color: Colors.white, fontSize: 10),)),
-                  )
-              ),
-              Positioned(
-                left: 153,
-                top: 171,
-                child: Transform(
-                  transform: Matrix4.identity()
-                    ..rotateZ(0.44),
-                  child: Container(
-                    padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
-                    decoration: BoxDecoration(
-                      color:(_.allInCall=="CALL")?_.colorCall:_.colorAll,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                    child: RotatedBox(
-                        quarterTurns: 3,
-                        child: Text(_.allInCall, style: TextStyle(color: Colors.white, fontSize: 10),)),
                   ),
                 ),
-              ),
-              Positioned(
-                left: 238,
-                top: 95,
-                child: Transform(
-                  transform: Matrix4.identity()
-                    ..rotateZ(1.1),
-                  child: Container(
-                    padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
-                    decoration: BoxDecoration(
-                      color: (_.allInCall=="CALL")?_.colorCall:_.colorAll,
-                      borderRadius: BorderRadius.circular(3),
+                Positioned(
+                  left: 238,
+                  top: 95,
+                  child: Transform(
+                    transform: Matrix4.identity()
+                      ..rotateZ(1.1),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+                      decoration: BoxDecoration(
+                        color: (_.allInCall=="CALL")?_.colorCall:_.colorAll,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                      child: RotatedBox(
+                          quarterTurns: 3,
+                          child: Text(_.allInCall, style: TextStyle(color: Colors.white, fontSize: 10),)),
                     ),
-                    child: RotatedBox(
-                        quarterTurns: 3,
-                        child: Text(_.allInCall, style: TextStyle(color: Colors.white, fontSize: 10),)),
                   ),
                 ),
-              ),
 
 
 
-              //bet derecha
-              Positioned(
-                  right: 128,
-                  top: 425,
-                  child: Container(
-                    padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
-                    decoration: BoxDecoration(
-                      color:(_.allInCall=="CALL")?_.colorCall:_.colorAll,
-                      borderRadius: BorderRadius.circular(3),
+                //bet derecha
+                Positioned(
+                    right: 128,
+                    top: 425,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+                      decoration: BoxDecoration(
+                        color:(_.allInCall=="CALL")?_.colorCall:_.colorAll,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                      child: RotatedBox(
+                          quarterTurns: 1,
+                          child: Text(_.allInCall, style: TextStyle(color: Colors.white, fontSize: 10),)),
+                    )
+                ),
+                Positioned(
+                    right: 128,
+                    top: 274,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+                      decoration: BoxDecoration(
+                        color: (_.allInCall=="CALL")?_.colorCall:_.colorAll,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                      child: RotatedBox(
+                          quarterTurns: 1,
+                          child: Text(_.allInCall, style: TextStyle(color: Colors.white, fontSize: 10),)),
+                    )
+                ),
+                Positioned(
+                  right: 158,
+                  top: 170,
+                  child: Transform(
+                    transform: Matrix4.identity()
+                      ..rotateZ(-0.4),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+                      decoration: BoxDecoration(
+                        color: (_.allInCall=="CALL")?_.colorCall:_.colorAll,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                      child: RotatedBox(
+                          quarterTurns: 1,
+                          child: Text(_.allInCall, style: TextStyle(color: Colors.white, fontSize: 10),)),
                     ),
-                    child: RotatedBox(
-                        quarterTurns: 1,
-                        child: Text(_.allInCall, style: TextStyle(color: Colors.white, fontSize: 10),)),
-                  )
-              ),
-              Positioned(
-                  right: 128,
-                  top: 274,
-                  child: Container(
-                    padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
-                    decoration: BoxDecoration(
-                      color: (_.allInCall=="CALL")?_.colorCall:_.colorAll,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                    child: RotatedBox(
-                        quarterTurns: 1,
-                        child: Text(_.allInCall, style: TextStyle(color: Colors.white, fontSize: 10),)),
-                  )
-              ),
-              Positioned(
-                right: 158,
-                top: 170,
-                child: Transform(
-                  transform: Matrix4.identity()
-                    ..rotateZ(-0.4),
-                  child: Container(
-                    padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
-                    decoration: BoxDecoration(
-                      color: (_.allInCall=="CALL")?_.colorCall:_.colorAll,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                    child: RotatedBox(
-                        quarterTurns: 1,
-                        child: Text(_.allInCall, style: TextStyle(color: Colors.white, fontSize: 10),)),
                   ),
                 ),
-              ),
-              Positioned(
-                right: 230,
-                top: 109,
-                child: Transform(
-                  transform: Matrix4.identity()
-                    ..rotateZ(-1.1),
-                  child: Container(
-                    padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
-                    decoration: BoxDecoration(
-                      color: (_.allInCall=="CALL")?_.colorCall:_.colorAll,
-                      borderRadius: BorderRadius.circular(3),
+                Positioned(
+                  right: 230,
+                  top: 109,
+                  child: Transform(
+                    transform: Matrix4.identity()
+                      ..rotateZ(-1.1),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+                      decoration: BoxDecoration(
+                        color: (_.allInCall=="CALL")?_.colorCall:_.colorAll,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                      child: RotatedBox(
+                          quarterTurns: 1,
+                          child: Text(_.allInCall, style: TextStyle(color: Colors.white, fontSize: 10),)),
                     ),
-                    child: RotatedBox(
-                        quarterTurns: 1,
-                        child: Text(_.allInCall, style: TextStyle(color: Colors.white, fontSize: 10),)),
                   ),
                 ),
-              ),
-            ],
+              ],
 
 
             //check fold
-            if(_.allInCall=="")
-            ...[
-              Positioned(
-                  left: 93,
-                  top: 420,
-                  child: Container(
-                    padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
-                    decoration: BoxDecoration(
-                      color: (_.checkFold=="CHECK")?_.colorCheck:_.colorFold,
-                      borderRadius: BorderRadius.circular(3),
+            if(0>1)
+              ...[
+                Positioned(
+                    left: 93,
+                    top: 420,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+                      decoration: BoxDecoration(
+                        color: (_.checkFold=="CHECK")?_.colorCheck:_.colorFold,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                      child: RotatedBox(
+                          quarterTurns: 3,
+                          child: Text(_.checkFold, style: TextStyle(color: Colors.white, fontSize: 10),)),
+                    )
+                ),
+                Positioned(
+                    left: 93,
+                    top: 270,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+                      decoration: BoxDecoration(
+                        color: (_.checkFold=="CHECK")?_.colorCheck:_.colorFold,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                      child: RotatedBox(
+                          quarterTurns: 3,
+                          child: Text(_.checkFold, style: TextStyle(color: Colors.white, fontSize: 10),)),
+                    )
+                ),
+                Positioned(
+                  left: 120,
+                  top: 155,
+                  child: Transform(
+                    transform: Matrix4.identity()
+                      ..rotateZ(0.4),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+                      decoration: BoxDecoration(
+                        color:(_.checkFold=="CHECK")?_.colorCheck:_.colorFold,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                      child: RotatedBox(
+                          quarterTurns: 3,
+                          child: Text(_.checkFold, style: TextStyle(color: Colors.white, fontSize: 10),)),
                     ),
-                    child: RotatedBox(
-                        quarterTurns: 3,
-                        child: Text(_.checkFold, style: TextStyle(color: Colors.white, fontSize: 10),)),
-                  )
-              ),
-              Positioned(
-                  left: 93,
-                  top: 270,
-                  child: Container(
-                    padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
-                    decoration: BoxDecoration(
-                      color: (_.checkFold=="CHECK")?_.colorCheck:_.colorFold,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                    child: RotatedBox(
-                        quarterTurns: 3,
-                        child: Text(_.checkFold, style: TextStyle(color: Colors.white, fontSize: 10),)),
-                  )
-              ),
-              Positioned(
-                left: 120,
-                top: 155,
-                child: Transform(
-                  transform: Matrix4.identity()
-                    ..rotateZ(0.4),
-                  child: Container(
-                    padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
-                    decoration: BoxDecoration(
-                      color:(_.checkFold=="CHECK")?_.colorCheck:_.colorFold,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                    child: RotatedBox(
-                        quarterTurns: 3,
-                        child: Text(_.checkFold, style: TextStyle(color: Colors.white, fontSize: 10),)),
                   ),
                 ),
-              ),
-              Positioned(
-                left: 215,
-                top: 68,
-                child: Transform(
-                  transform: Matrix4.identity()
-                    ..rotateZ(1),
-                  child: Container(
-                    padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
-                    decoration: BoxDecoration(
-                      color: (_.checkFold=="CHECK")?_.colorCheck:_.colorFold,
-                      borderRadius: BorderRadius.circular(3),
+                Positioned(
+                  left: 215,
+                  top: 68,
+                  child: Transform(
+                    transform: Matrix4.identity()
+                      ..rotateZ(1),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+                      decoration: BoxDecoration(
+                        color: (_.checkFold=="CHECK")?_.colorCheck:_.colorFold,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                      child: RotatedBox(
+                          quarterTurns: 3,
+                          child: Text(_.checkFold, style: TextStyle(color: Colors.white, fontSize: 10),)),
                     ),
-                    child: RotatedBox(
-                        quarterTurns: 3,
-                        child: Text(_.checkFold, style: TextStyle(color: Colors.white, fontSize: 10),)),
                   ),
                 ),
-              ),
 
 
 
-              //bet derecha
-              Positioned(
-                  right: 90,
-                  top: 420,
-                  child: Container(
-                    padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
-                    decoration: BoxDecoration(
-                      color:(_.checkFold=="CHECK")?_.colorCheck:_.colorFold,
-                      borderRadius: BorderRadius.circular(3),
+                //bet derecha
+                Positioned(
+                    right: 90,
+                    top: 420,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+                      decoration: BoxDecoration(
+                        color:(_.checkFold=="CHECK")?_.colorCheck:_.colorFold,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                      child: RotatedBox(
+                          quarterTurns: 1,
+                          child: Text(_.checkFold, style: TextStyle(color: Colors.white, fontSize: 10),)),
+                    )
+                ),
+                Positioned(
+                    right: 90,
+                    top: 270,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+                      decoration: BoxDecoration(
+                        color: (_.checkFold=="CHECK")?_.colorCheck:_.colorFold,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                      child: RotatedBox(
+                          quarterTurns: 1,
+                          child: Text(_.checkFold, style: TextStyle(color: Colors.white, fontSize: 10),)),
+                    )
+                ),
+                Positioned(
+                  right: 118,
+                  top: 155,
+                  child: Transform(
+                    transform: Matrix4.identity()
+                      ..rotateZ(-0.4),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+                      decoration: BoxDecoration(
+                        color: (_.checkFold=="CHECK")?_.colorCheck:_.colorFold,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                      child: RotatedBox(
+                          quarterTurns: 1,
+                          child: Text(_.checkFold, style: TextStyle(color: Colors.white, fontSize: 10),)),
                     ),
-                    child: RotatedBox(
-                        quarterTurns: 1,
-                        child: Text(_.checkFold, style: TextStyle(color: Colors.white, fontSize: 10),)),
-                  )
-              ),
-              Positioned(
-                  right: 90,
-                  top: 270,
-                  child: Container(
-                    padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
-                    decoration: BoxDecoration(
-                      color: (_.checkFold=="CHECK")?_.colorCheck:_.colorFold,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                    child: RotatedBox(
-                        quarterTurns: 1,
-                        child: Text(_.checkFold, style: TextStyle(color: Colors.white, fontSize: 10),)),
-                  )
-              ),
-              Positioned(
-                right: 118,
-                top: 155,
-                child: Transform(
-                  transform: Matrix4.identity()
-                    ..rotateZ(-0.4),
-                  child: Container(
-                    padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
-                    decoration: BoxDecoration(
-                      color: (_.checkFold=="CHECK")?_.colorCheck:_.colorFold,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                    child: RotatedBox(
-                        quarterTurns: 1,
-                        child: Text(_.checkFold, style: TextStyle(color: Colors.white, fontSize: 10),)),
                   ),
                 ),
-              ),
-              Positioned(
-                right: 200,
-                top: 85,
-                child: Transform(
-                  transform: Matrix4.identity()
-                    ..rotateZ(-1),
-                  child: Container(
-                    padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
-                    decoration: BoxDecoration(
-                      color: (_.checkFold=="CHECK")?_.colorCheck:_.colorFold,
-                      borderRadius: BorderRadius.circular(3),
+                Positioned(
+                  right: 200,
+                  top: 85,
+                  child: Transform(
+                    transform: Matrix4.identity()
+                      ..rotateZ(-1),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+                      decoration: BoxDecoration(
+                        color: (_.checkFold=="CHECK")?_.colorCheck:_.colorFold,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                      child: RotatedBox(
+                          quarterTurns: 1,
+                          child: Text(_.checkFold, style: TextStyle(color: Colors.white, fontSize: 10),)),
                     ),
-                    child: RotatedBox(
-                        quarterTurns: 1,
-                        child: Text(_.checkFold, style: TextStyle(color: Colors.white, fontSize: 10),)),
                   ),
                 ),
-              ),
-            ],
+              ],
 
 
             if(_.mostrarCartas)
             //cartas izquierda
-             ...[
-
-               //carta4
-               Positioned(
-                   left:-15,
-                   top: 400,
-                   child: RotatedBox(
-                     quarterTurns: 1,
-                     child: Stack(
-                       clipBehavior: Clip.none,
-                       children: [
-                         Image.asset("assets/images/carta-textura.png", width: 60,),
-                         Positioned(
-                             left: 30,
-                             child: Image.asset("assets/images/carta-textura.png", width: 60,))
-                       ],
-                     ),
-                   )
-               ),
-
-               //carta3
-               Positioned(
-                   left:-15,
-                   top: 250,
-                   child: RotatedBox(
-                     quarterTurns: 1,
-                     child: Stack(
-                       clipBehavior: Clip.none,
-                       children: [
-                         Image.asset("assets/images/carta-textura.png", width: 60,),
-                         Positioned(
-                             left: 30,
-                             child: Image.asset("assets/images/carta-textura.png", width: 60,))
-                       ],
-                     ),
-                   )
-               ),
-
-               //carta2
-               Positioned(
-                   left:20,
-                   top: 90,
-                   child: Transform(
-                     transform: Matrix4.identity()
-                       ..rotateZ(0.4),
-                     child: RotatedBox(
-                       quarterTurns: 1,
-                       child: Stack(
-                         clipBehavior: Clip.none,
-                         children: [
-                           Image.asset("assets/images/carta-textura.png", width: 60,),
-                           Positioned(
-                               left: 30,
-                               child: Image.asset("assets/images/carta-textura.png", width: 60,))
-                         ],
-                       ),
-                     ),
-                   )
-               ),
-
-               //carta1
-               Positioned(
-                   left:180,
-                   top: -25,
-                   child: Transform(
-                     transform: Matrix4.identity()
-                       ..rotateZ(1.1),
-                     child: RotatedBox(
-                       quarterTurns: 1,
-                       child: Stack(
-                         clipBehavior: Clip.none,
-                         children: [
-                           Image.asset("assets/images/carta-textura.png", width: 60,),
-                           Positioned(
-                               left: 30,
-                               child: Image.asset("assets/images/carta-textura.png", width: 60,))
-                         ],
-                       ),
-                     ),
-                   )
-               ),
-
-               //cartas derecha
-
-               //carta5
-               Positioned(
-                   right:-20,
-                   top: 400,
-                   child: RotatedBox(
-                     quarterTurns: 1,
-                     child: Stack(
-                       clipBehavior: Clip.none,
-                       children: [
-                         Image.asset("assets/images/carta-textura.png", width: 60,),
-                         Positioned(
-                             left: 30,
-                             child: Image.asset("assets/images/carta-textura.png", width: 60,))
-                       ],
-                     ),
-                   )
-               ),
-               //carta6
-               Positioned(
-                   right:-20,
-                   top: 250,
-                   child: RotatedBox(
-                     quarterTurns: 1,
-                     child: Stack(
-                       clipBehavior: Clip.none,
-                       children: [
-                         Image.asset("assets/images/carta-textura.png", width: 60,),
-                         Positioned(
-                             left: 30,
-                             child: Image.asset("assets/images/carta-textura.png", width: 60,))
-                       ],
-                     ),
-                   )
-               ),
-                //carta7
-               Positioned(
-                   right:10,
-                   top: 120,
-                   child: Transform(
-                     transform: Matrix4.identity()
-                       ..rotateZ(-0.4),
-                     child: RotatedBox(
-                       quarterTurns: 1,
-                       child: Stack(
-                         clipBehavior: Clip.none,
-                         children: [
-                           Image.asset("assets/images/carta-textura.png", width: 60,),
-                           Positioned(
-                               left: 30,
-                               child: Image.asset("assets/images/carta-textura.png", width: 60,))
-                         ],
-                       ),
-                     ),
-                   )
-               ),
-                //carta8
-               Positioned(
-                   right:120,
-                   top: 60,
-                   child: Transform(
-                     transform: Matrix4.identity()
-                       ..rotateZ(-1.1),
-                     child: RotatedBox(
-                       quarterTurns: 1,
-                       child: Stack(
-                         clipBehavior: Clip.none,
-                         children: [
-                           Image.asset("assets/images/carta-textura.png", width: 60,),
-                           Positioned(
-                               left: 30,
-                               child: Image.asset("assets/images/carta-textura.png", width: 60,))
-                         ],
-                       ),
-                     ),
-                   )
-               ),
-             ],
-
-            //avatares
               ...[
-                //jugador1
-                (_.pusherController.jugador1!=null)
 
-                ?_Silla(
-                  jugador: _.pusherController.jugador1!,
-                  topX1: 390,
-                  topX2: 412,
-                  lefX1: -10,
-                  lefX2:  3,
-                ):
+                //carta4
                 Positioned(
-                        top: 425,
-                        left: 55,
-                        child:  Container(
-                        width: 25,
-                        height: 25,
-                        decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(100),
-                        color: Colors.white54,
-                        border: Border.all(color: Color(0xff71fdae),)),
-                        child: Icon(FontAwesomeIcons.plus, color: Colors.white, size: 20,),),
-                        ),
-                //jugador2
-                (_.pusherController.jugador2!=null)
-                ?_Silla(
-                  jugador: _.pusherController.jugador2!,
-                  topX1: 240,
-                  topX2: 264,
-                  lefX1: -10,
-                  lefX2:  3,
-                )
-                :Positioned(
-                          top: 275,
-                          left: 55,
-                          child:  Container(
-                          width: 25,
-                          height: 25,
-                          decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(100),
-                          color: Colors.white54,
-                          border: Border.all(
-                          color: Color(0xff71fdae),
-                          )
-                          ),
-                          child: Icon(FontAwesomeIcons.plus, color: Colors.white, size: 20,),
-                          ),
-                          ),
-                //jugador3
-                (_.pusherController.jugador3!=null)
-                ?_Silla(
-                  jugador: _.pusherController.jugador3!,
-                  topX1: 90,
-                  topX2: 132,
-                  lefX1: 10,
-                  lefX2: 20,
-                )
-                :Positioned(
-                  top: 145,
-                  left: 75,
-                  child:  Container(
-                    width: 25,
-                    height: 25,
-                    decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(100),
-                        color: Colors.white54,
-                        border: Border.all(
-                          color: Color(0xff71fdae),
-                        )
-                    ),
-                    child: Icon(FontAwesomeIcons.plus, color: Colors.white, size: 20,),
-                  ),
-                ),
-                //jugador4
-                (_.pusherController.jugador4!=null)
-                ? _Silla(
-                  jugador: _.pusherController.jugador4!,
-                  topX1: -20,
-                  topX2: 20,
-                  lefX1: 130,
-                  lefX2:  110,
-                )
-                :Positioned(
-                  top: 43,
-                  left: 165,
-                  child:  Container(
-                    width: 25,
-                    height: 25,
-                    decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(100),
-                        color: Colors.white54,
-                        border: Border.all(
-                          color: Color(0xff71fdae),
-                        )
-                    ),
-                    child: Icon(FontAwesomeIcons.plus, color: Colors.white, size: 20,),
-                  ),
-                ),
-                //jugador5
-                (_.pusherController.jugador8!=null)
-                ?SillaDerecha(
-                  jugador: _.pusherController.jugador8!,
-                  topX1: 390,
-                  topX2: 412,
-                  rightX1: -45,
-                  rightX2: -30,
-                )
-                :Positioned(
-                  top: 425,
-                  right: 50,
-                  child:  Container(
-                    width: 25,
-                    height: 25,
-                    decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(100),
-                        color: Colors.white54,
-                        border: Border.all(
-                          color: Color(0xff71fdae),
-                        )
-                    ),
-                    child: Icon(FontAwesomeIcons.plus, color: Colors.white, size: 20,),
-                  ),
-                ),
-                //jugador6
-                (_.pusherController.jugador7!=null)
-                ?SillaDerecha(
-                  jugador: _.pusherController.jugador7!,
-                  topX1: 240,
-                  topX2: 264,
-                  rightX1: -45,
-                  rightX2: -30,
-                )
-                :Positioned(
-                  top: 275,
-                  right: 50,
-                  child:  Container(
-                    width: 25,
-                    height: 25,
-                    decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(100),
-                        color: Colors.white54,
-                        border: Border.all(
-                          color: Color(0xff71fdae),
-                        )
-                    ),
-                    child: Icon(FontAwesomeIcons.plus, color: Colors.white, size: 20,),
-                  ),
-                ),
-                //jugador7
-                (_.pusherController.jugador6!=null)
-                ?SillaDerecha(
-                  jugador: _.pusherController.jugador6!,
-                  topX1: 88,
-                  topX2: 132,
-                  rightX1: -30,
-                  rightX2: -12,
-                )
-                :Positioned(
-                  top: 145,
-                  right: 71,
-                  child:  Container(
-                    width: 25,
-                    height: 25,
-                    decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(100),
-                        color: Colors.white54,
-                        border: Border.all(
-                          color: Color(0xff71fdae),
-                        )
-                    ),
-                    child: Icon(FontAwesomeIcons.plus, color: Colors.white, size: 20,),
-                  ),
+                    left:-15,
+                    top: 400,
+                    child: RotatedBox(
+                      quarterTurns: 1,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Image.asset("assets/images/carta-textura.png", width: 60,),
+                          Positioned(
+                              left: 30,
+                              child: Image.asset("assets/images/carta-textura.png", width: 60,))
+                        ],
+                      ),
+                    )
                 ),
 
-                //jugador8
-                (_.pusherController.jugador5!=null)
-                ?SillaDerecha(
-                  jugador: _.pusherController.jugador5!,
-                  topX1: -20,
-                  topX2: 20,
-                  rightX1: 60,
-                  rightX2: 80,
-                )
-                :Positioned(
-                  top: 45,
-                  right: 160,
-                  child:  Container(
-                    width: 25,
-                    height: 25,
-                    decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(100),
-                        color: Colors.white54,
-                        border: Border.all(
-                          color: Color(0xff71fdae),
-                        )
-                    ),
-                    child: Icon(FontAwesomeIcons.plus, color: Colors.white, size: 20,),
-                  ),
+                //carta3
+                Positioned(
+                    left:-15,
+                    top: 250,
+                    child: RotatedBox(
+                      quarterTurns: 1,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Image.asset("assets/images/carta-textura.png", width: 60,),
+                          Positioned(
+                              left: 30,
+                              child: Image.asset("assets/images/carta-textura.png", width: 60,))
+                        ],
+                      ),
+                    )
+                ),
+
+                //carta2
+                Positioned(
+                    left:20,
+                    top: 90,
+                    child: Transform(
+                      transform: Matrix4.identity()
+                        ..rotateZ(0.4),
+                      child: RotatedBox(
+                        quarterTurns: 1,
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Image.asset("assets/images/carta-textura.png", width: 60,),
+                            Positioned(
+                                left: 30,
+                                child: Image.asset("assets/images/carta-textura.png", width: 60,))
+                          ],
+                        ),
+                      ),
+                    )
+                ),
+
+                //carta1
+                Positioned(
+                    left:180,
+                    top: -25,
+                    child: Transform(
+                      transform: Matrix4.identity()
+                        ..rotateZ(1.1),
+                      child: RotatedBox(
+                        quarterTurns: 1,
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Image.asset("assets/images/carta-textura.png", width: 60,),
+                            Positioned(
+                                left: 30,
+                                child: Image.asset("assets/images/carta-textura.png", width: 60,))
+                          ],
+                        ),
+                      ),
+                    )
+                ),
+
+                //cartas derecha
+
+                //carta5
+                Positioned(
+                    right:-20,
+                    top: 400,
+                    child: RotatedBox(
+                      quarterTurns: 1,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Image.asset("assets/images/carta-textura.png", width: 60,),
+                          Positioned(
+                              left: 30,
+                              child: Image.asset("assets/images/carta-textura.png", width: 60,))
+                        ],
+                      ),
+                    )
+                ),
+                //carta6
+                Positioned(
+                    right:-20,
+                    top: 250,
+                    child: RotatedBox(
+                      quarterTurns: 1,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Image.asset("assets/images/carta-textura.png", width: 60,),
+                          Positioned(
+                              left: 30,
+                              child: Image.asset("assets/images/carta-textura.png", width: 60,))
+                        ],
+                      ),
+                    )
+                ),
+                //carta7
+                Positioned(
+                    right:10,
+                    top: 120,
+                    child: Transform(
+                      transform: Matrix4.identity()
+                        ..rotateZ(-0.4),
+                      child: RotatedBox(
+                        quarterTurns: 1,
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Image.asset("assets/images/carta-textura.png", width: 60,),
+                            Positioned(
+                                left: 30,
+                                child: Image.asset("assets/images/carta-textura.png", width: 60,))
+                          ],
+                        ),
+                      ),
+                    )
+                ),
+                //carta8
+                Positioned(
+                    right:120,
+                    top: 60,
+                    child: Transform(
+                      transform: Matrix4.identity()
+                        ..rotateZ(-1.1),
+                      child: RotatedBox(
+                        quarterTurns: 1,
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Image.asset("assets/images/carta-textura.png", width: 60,),
+                            Positioned(
+                                left: 30,
+                                child: Image.asset("assets/images/carta-textura.png", width: 60,))
+                          ],
+                        ),
+                      ),
+                    )
                 ),
               ],
+
+            //avatares
+            ...[
+              //jugador1
+              (_.pusherController.jugador1?.value!=null)
+
+                  ?_Silla(
+                jugador: _.pusherController.jugador1!.value,
+                topX1: 390,
+                topX2: 412,
+                lefX1: -10,
+                lefX2:  3,
+              ):
+              Positioned(
+                top: 425,
+                left: 55,
+                child:  Container(
+                  width: 25,
+                  height: 25,
+                  decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(100),
+                      color: Colors.white54,
+                      border: Border.all(color: Color(0xff71fdae),)),
+                  child: Icon(FontAwesomeIcons.plus, color: Colors.white, size: 20,),),
+              ),
+              //jugador2
+              (_.pusherController.jugador2?.value!=null)
+                  ?_Silla(
+                jugador: _.pusherController.jugador2!.value,
+                topX1: 240,
+                topX2: 264,
+                lefX1: -10,
+                lefX2:  3,
+              )
+                  :Positioned(
+                top: 275,
+                left: 55,
+                child:  Container(
+                  width: 25,
+                  height: 25,
+                  decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(100),
+                      color: Colors.white54,
+                      border: Border.all(
+                        color: Color(0xff71fdae),
+                      )
+                  ),
+                  child: Icon(FontAwesomeIcons.plus, color: Colors.white, size: 20,),
+                ),
+              ),
+              //jugador3
+              (_.pusherController.jugador3?.value!=null)
+                  ?_Silla(
+                jugador: _.pusherController.jugador3!.value,
+                topX1: 90,
+                topX2: 132,
+                lefX1: 10,
+                lefX2: 20,
+              )
+                  :Positioned(
+                top: 145,
+                left: 75,
+                child:  Container(
+                  width: 25,
+                  height: 25,
+                  decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(100),
+                      color: Colors.white54,
+                      border: Border.all(
+                        color: Color(0xff71fdae),
+                      )
+                  ),
+                  child: Icon(FontAwesomeIcons.plus, color: Colors.white, size: 20,),
+                ),
+              ),
+              //jugador4
+              (_.pusherController.jugador4?.value!=null)
+                  ? _Silla(
+                jugador: _.pusherController.jugador4!.value,
+                topX1: -20,
+                topX2: 20,
+                lefX1: 130,
+                lefX2:  110,
+              )
+                  :Positioned(
+                top: 43,
+                left: 165,
+                child:  Container(
+                  width: 25,
+                  height: 25,
+                  decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(100),
+                      color: Colors.white54,
+                      border: Border.all(
+                        color: Color(0xff71fdae),
+                      )
+                  ),
+                  child: Icon(FontAwesomeIcons.plus, color: Colors.white, size: 20,),
+                ),
+              ),
+              //jugador5
+              (_.pusherController.jugador8?.value!=null)
+                  ?SillaDerecha(
+                jugador: _.pusherController.jugador8!.value,
+                topX1: 390,
+                topX2: 412,
+                rightX1: -45,
+                rightX2: -30,
+              )
+                  :Positioned(
+                top: 425,
+                right: 50,
+                child:  Container(
+                  width: 25,
+                  height: 25,
+                  decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(100),
+                      color: Colors.white54,
+                      border: Border.all(
+                        color: Color(0xff71fdae),
+                      )
+                  ),
+                  child: Icon(FontAwesomeIcons.plus, color: Colors.white, size: 20,),
+                ),
+              ),
+              //jugador6
+              (_.pusherController.jugador7?.value!=null)
+                  ?SillaDerecha(
+                jugador: _.pusherController.jugador7!.value,
+                topX1: 240,
+                topX2: 264,
+                rightX1: -45,
+                rightX2: -30,
+              )
+                  :Positioned(
+                top: 275,
+                right: 50,
+                child:  Container(
+                  width: 25,
+                  height: 25,
+                  decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(100),
+                      color: Colors.white54,
+                      border: Border.all(
+                        color: Color(0xff71fdae),
+                      )
+                  ),
+                  child: Icon(FontAwesomeIcons.plus, color: Colors.white, size: 20,),
+                ),
+              ),
+              //jugador7
+              (_.pusherController.jugador6?.value!=null)
+                  ?SillaDerecha(
+                jugador: _.pusherController.jugador6!.value,
+                topX1: 88,
+                topX2: 132,
+                rightX1: -30,
+                rightX2: -12,
+              )
+                  :Positioned(
+                top: 145,
+                right: 71,
+                child:  Container(
+                  width: 25,
+                  height: 25,
+                  decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(100),
+                      color: Colors.white54,
+                      border: Border.all(
+                        color: Color(0xff71fdae),
+                      )
+                  ),
+                  child: Icon(FontAwesomeIcons.plus, color: Colors.white, size: 20,),
+                ),
+              ),
+
+              //jugador8
+              (_.pusherController.jugador5?.value!=null)
+                  ?SillaDerecha(
+                jugador: _.pusherController.jugador5!.value,
+                topX1: -20,
+                topX2: 20,
+                rightX1: 60,
+                rightX2: 80,
+              )
+                  :Positioned(
+                top: 45,
+                right: 160,
+                child:  Container(
+                  width: 25,
+                  height: 25,
+                  decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(100),
+                      color: Colors.white54,
+                      border: Border.all(
+                        color: Color(0xff71fdae),
+                      )
+                  ),
+                  child: Icon(FontAwesomeIcons.plus, color: Colors.white, size: 20,),
+                ),
+              ),
+            ],
 
 
             Positioned(
@@ -1297,7 +1295,9 @@ class Mesa extends StatelessWidget {
                   ),
                 )),
           ],
-        )));
+        )
+        )
+    );
   }
 }
 
@@ -1344,7 +1344,7 @@ class SillaDerecha extends StatelessWidget {
                       color: _.colorInferior,
                       borderRadius: BorderRadius.only(bottomRight: Radius.circular(10))
                   ),
-                  child: Center(child: Text("    5000",textAlign: TextAlign.right, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white)),),
+                  child: Center(child: Text("    ${jugador.saldo}",textAlign: TextAlign.right, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white)),),
                 ),
                 Text(jugador.detalle!.first.posicionJugadorEnSilla.toString(), style: TextStyle(color: Colors.white),)
               ],
@@ -1362,6 +1362,12 @@ class SillaDerecha extends StatelessWidget {
               ),
             ),
           ),
+          if(jugador.detalle!.first.isBigBlind>0)
+            RolMano(texto: "BB", rightx1: rightX1,),
+          if(jugador.detalle!.first.isSmallBlind>0)
+            RolMano(texto: "SB", rightx1: rightX1,),
+          if(jugador.detalle!.first.isDealer>0)
+            RolMano(texto: "D", rightx1: rightX1,),
         ],
       ),
     ));
@@ -1411,8 +1417,9 @@ class _Silla extends StatelessWidget {
                       color: _.colorInferior,
                       borderRadius: BorderRadius.only(bottomRight: Radius.circular(10))
                   ),
-                  child: Center(child: Text("    5000",textAlign: TextAlign.right, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white)),),
+                  child: Center(child: Text("    ${jugador.saldo}",textAlign: TextAlign.right, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white)),),
                 ),
+
                 Text(jugador.detalle!.first.posicionJugadorEnSilla.toString(), style: TextStyle(color: Colors.white),)
               ],
             ),
@@ -1430,9 +1437,81 @@ class _Silla extends StatelessWidget {
 
             ),
           ),
+
+
+          if(jugador.detalle!.first.isBigBlind>0)
+          RolMano(texto: "BB", lefX1: lefX1,),
+          if(jugador.detalle!.first.isSmallBlind>0)
+            RolMano(texto: "SB" , lefX1: lefX1,),
+          if(jugador.detalle!.first.isDealer>0)
+            RolMano(texto: "D", lefX1: lefX1,),
+
         ],
       ),
     )
+    );
+  }
+}
+
+class RolMano extends StatelessWidget {
+  String texto;
+  double? lefX1;
+  double?  rightx1;
+  RolMano({
+    required this.texto,
+    this.lefX1,
+    this.rightx1,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    double posicionLeft = 0;
+    double posicionTopLeft = 0;
+    double posicionTopRight = 0;
+    double posicioRight = 0;
+    if(lefX1!=null && lefX1!<0){
+      posicionLeft = 90;
+      posicionTopLeft = 15;
+    }
+    if(lefX1!=null && lefX1!>0 && lefX1!<100){
+      posicionLeft =101;
+      posicionTopLeft = 15;
+    }
+    if(lefX1!=null && lefX1!>0 && lefX1!>100){
+      posicionLeft =50;
+      posicionTopLeft = 78;
+    }
+
+    if(rightx1!= null && rightx1!<0){
+      posicioRight= 124;
+      posicionTopRight= 24;
+    }
+    if(rightx1!= null && rightx1!< -30){
+      posicioRight= 120;
+      posicionTopRight= 24;
+    }
+
+    if(rightx1!= null && rightx1!>0){
+      posicioRight= 70;
+      posicionTopRight= 83;
+    }
+
+
+    return Positioned(
+      left: (lefX1!=null)?posicionLeft: null,
+      right: (rightx1!=null)?posicioRight: null,
+      top: (lefX1!=null)?posicionTopLeft:posicionTopRight,
+      child: Container(
+        padding: EdgeInsets.all(1),
+        width: 20,
+        height: 20,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(100),
+        ),
+        child: Center(child:  Text(texto, style: TextStyle(color: Colors.black,fontSize: 12, fontWeight: FontWeight.bold),)),
+      ),
     );
   }
 }
@@ -1468,7 +1547,7 @@ class CuadroVerde extends StatelessWidget {
         id: "mesaVerde",
         builder: (_)=>Positioned(
       bottom: 0,
-      child:Stack(
+      child:Obx(()=>Stack(
         children: [
           Container(
             width:MediaQuery.of(context).size.width,
@@ -1611,7 +1690,9 @@ class CuadroVerde extends StatelessWidget {
                             height: 100,
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(100),
-                              image: DecorationImage(image: NetworkImage(uri+_.jugador!.profilePhotoPath),fit: BoxFit.cover),
+                              image: (_.pusherController.jugadorLocal!=null)? DecorationImage(image: NetworkImage(uri+_.pusherController.jugadorLocal!.value.profilePhotoPath)):
+                              const DecorationImage(image: AssetImage("assets/images/mercury.jpg"),
+                                  fit: BoxFit.cover),
                             ),
                           ),),
                         Positioned(
@@ -1619,7 +1700,7 @@ class CuadroVerde extends StatelessWidget {
                           left: 5,
                           child: Column(
                             children: [
-                              Text(_.jugador?.username ?? "Cargando", style: TextStyle(color: Colors.white, fontSize: 18),),
+                              Text(_.pusherController.jugadorLocal?.value.username ?? "Cargando", style: TextStyle(color: Colors.white, fontSize: 18),),
                               SizedBox(height: 10,),
                               Container(
                                 decoration: BoxDecoration(
@@ -1640,7 +1721,7 @@ class CuadroVerde extends StatelessWidget {
                                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                                   children: [
                                     Image.asset("assets/images/creditos.png", width: 20),
-                                     Text(_.jugador?.saldo.toString() ?? "0", style: TextStyle(color: Colors.white, fontSize: 18),textAlign: TextAlign.center,),
+                                    Text(_.totalFichas.toString() ?? "0", style: TextStyle(color: Colors.white, fontSize: 18),textAlign: TextAlign.center,),
                                   ],
                                 ),
                               ),
@@ -1677,15 +1758,23 @@ class CuadroVerde extends StatelessWidget {
                 ),
 
                 //Cartas
+
+
+
                 Positioned(
-                  top: 130,
-                  left: 250,
-                  child: Image.asset("assets/images/carta-textura.png",width: 130),
+                    top: 130,
+                    left: 250,
+                    child: (_.pusherController.datosOk.isTrue)?
+                    _CartaJugador( palo: _.pusherController.jugadorLocal!.value.detalle!.first.cartas!.first.palo, valor:_.pusherController.jugadorLocal!.value.detalle!.first.cartas!.first.valor)
+                        :Image.asset("assets/images/carta-textura.png",width: 130)
                 ),
+
                 Positioned(
                   top: 130,
                   left: 290,
-                  child: Image.asset("assets/images/carta-textura.png",width: 130),
+                  child: (_.pusherController.datosOk.isTrue)?
+                  _CartaJugador( palo: _.pusherController.jugadorLocal!.value.detalle!.first.cartas!.last.palo, valor:_.pusherController.jugadorLocal!.value.detalle!.first.cartas!.last.valor)
+                      :Image.asset("assets/images/carta-textura.png",width: 130),
                 ),
                 Positioned(
                     top: 80,
@@ -1722,8 +1811,88 @@ class CuadroVerde extends StatelessWidget {
             ),
           ),
         ],
-      ),
+      )),
     ));
+  }
+}
+
+class _CartaJugador extends StatelessWidget {
+
+  String palo;
+  String valor;
+
+  _CartaJugador({
+    required this.palo,
+    required this.valor,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+
+    Suit suit = Suit.clubs;
+    CardValue cardValue = CardValue.two;
+
+    switch (palo) {
+      case "corazon":
+        suit = Suit.hearts;
+        break;
+      case "diamante":
+        suit = Suit.diamonds;
+        break;
+      case "trebol":
+        suit = Suit.clubs;
+        break;
+      case "pica":
+        suit = Suit.spades;
+        break;
+    }
+    switch (valor) {
+      case "2":
+        cardValue = CardValue.two;
+        break;
+      case "3":
+        cardValue = CardValue.three;
+        break;
+      case "4":
+        cardValue = CardValue.four;
+        break;
+      case "5":
+        cardValue = CardValue.five;
+        break;
+      case "6":
+        cardValue = CardValue.six;
+        break;
+      case "7":
+        cardValue = CardValue.seven;
+        break;
+      case "8":
+        cardValue = CardValue.eight;
+        break;
+      case "9":
+        cardValue = CardValue.nine;
+        break;
+      case "10":
+        cardValue = CardValue.ten;
+        break;
+      case "J":
+        cardValue = CardValue.jack;
+        break;
+      case "Q":
+        cardValue = CardValue.queen;
+        break;
+      case "K":
+        cardValue = CardValue.king;
+        break;
+      case "A":
+        cardValue = CardValue.ace;
+        break;
+
+    }
+
+
+
+    return Container( width:130,child: PlayingCardView(card: PlayingCard(suit, cardValue)));
   }
 }
 

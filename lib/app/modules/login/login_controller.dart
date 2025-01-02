@@ -39,18 +39,15 @@ class LoginController extends GetxController{
       try{
         update(["login"]);
         final RequestLogin response = await _repository.iniciarSesion(user, password);
+
+
+
         Jugador jugador = response.jugador;
           await _storage.write(key: "jugador", value: json.encode(jugador));
           await _storage.write(key: "token", value: json.encode(response.token));
 
-
-          String code = await getCodigoMesa();
-          if(code!= "no-mesa"){
-            pusherController.conectarCanal("channel-$code");
-          }
-
           //pusherController.usuario= usuarioId;
-          Get.offAllNamed(AppRoutes.HOME_VERTICAL,arguments: jugador.toJson());
+          Get.offAllNamed(AppRoutes.HOME_VERTICAL);
           cargandoDatos.value=false;
           update(["login"]);
       } on DioException catch(e){

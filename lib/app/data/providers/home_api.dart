@@ -27,6 +27,8 @@ class HomeAPI {
         "codigo_dispositivo":androidInfo.id,
       }
     );
+    print("aqui el log del login//////////////////////////////////////");
+    print(response);
     return RequestLogin.fromJson(response.data);
   }
 
@@ -52,17 +54,28 @@ class HomeAPI {
 
   }
 
-  Future<RequestInfoMesa> getInfoMesa() async {
-     String? token = await _storage.read(key: "token");
+  Future<RequestInfoMesa?> getInfoMesa() async {
+
+    try{
+      String? token = await _storage.read(key: "token");
       var tokenf= json.decode(token!);
-     _dio.options.headers={'Accept': 'application/json', 'Authorization': 'Bearer $tokenf',};
-    String codigoMesa = await getCodigoMesa();
-    final Response response = await _dio.post(
-      '/get_info_mesa', data: {
-      "codigo_mesa": codigoMesa
+      _dio.options.headers={'Accept': 'application/json', 'Authorization': 'Bearer $tokenf',};
+      String codigoMesa = await getCodigoMesa();
+      final Response response = await _dio.post(
+          '/get_info_mesa', data: {
+        "codigo_mesa": codigoMesa
+      }
+      );
+
+      print("este es el log directo del consumo del endpoint de la mesa");
+      print(response);
+      return RequestInfoMesa.fromJson(response.data);
     }
-    );
-    return RequestInfoMesa.fromJson(response.data);
+    on DioException catch(e){
+      print("este es el print del  error");
+      print(e.response!.data);
+    }
+
   }
 
 

@@ -11,6 +11,7 @@ import '../../routes/app_routes.dart';
 
 class SplashController extends GetxController {
 
+  final pusherController = Get.find<PusherController>();
   final _storage = Get.find<FlutterSecureStorage>();
   List<Carta> cartas = [];
 
@@ -40,11 +41,16 @@ class SplashController extends GetxController {
       return;
     }
 
-    Get.offAllNamed(AppRoutes.HOME_VERTICAL, arguments: json.decode(usuario));
+    Get.offAllNamed(AppRoutes.HOME_VERTICAL);
     }
 
 
 
 
+  Future<String> getCodigoMesa() async{
+
+    return  await _storage.read(key: "codigoMesa")?? "no-mesa";
+
+  }
   }
 

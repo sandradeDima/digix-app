@@ -31,11 +31,6 @@ class HomeVerticalController extends GetxController{
 
 
 
-
-
-
-
-
   List<Ficha> listaApuestas = [];
 
   double topApuesta=440;
@@ -71,15 +66,15 @@ class HomeVerticalController extends GetxController{
   @override
   void onInit() async {
 
-    jugador = Jugador.fromJson(Get.arguments);
+
     String code = await getCodigoMesa();
-    if(code!= "no-mesa"){
-      pusherController.conectarCanal("channel-$code");
-    }
+    await pusherController.conectarCanal("channel-$code");
     update(["mesaVerde"]);
     await getInfoMesa();
     distribuirSaldoaFichas();
     determinarTotales();
+
+
     super.onInit();
   }
 
@@ -89,10 +84,17 @@ class HomeVerticalController extends GetxController{
   }
 
   getInfoMesa() async{
-  RequestInfoMesa response = await repository.getInfoMesa();
-  en_espera.value = response.partida.estadoPartida=="en_espera";
-  totalFichas=  int.parse( jugador!.saldo);
+  RequestInfoMesa? response = await repository.getInfoMesa();
+ // pusherController.en_espera.value = response?.partida.estadoPartida=="en_espera";
+  totalFichas=  (pusherController.jugadorLocal!=null)?int.parse( pusherController.jugadorLocal!.value.saldo):0;
   update(["mesaGeneral"]);
+  }
+
+
+
+  Future<String> getCodigoUser() async{
+    return  await _storage.read(key: "jugador")?? "no-jugador";
+
   }
 
 
@@ -100,7 +102,7 @@ class HomeVerticalController extends GetxController{
 
     await _storage.delete(key: "token");
     await _storage.delete(key: "jugador");
-    pusherController.dispose();
+    //pusherController.pusher.disconnect();
     Get.offAllNamed("/login");
 
   }

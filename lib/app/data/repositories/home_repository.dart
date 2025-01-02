@@ -15,6 +15,6 @@ class HomeRepository {
 
   Future<RequestLogin> iniciarSesion(String userName, String password) => _api.iniciarSesion(userName,password);
   Future<RequestVincularDispositivo?> vincularDispositivo(String codigo) => _api.vincularDispositivo(codigo);
-  Future<RequestInfoMesa> getInfoMesa() => _api.getInfoMesa();
+  Future<RequestInfoMesa?> getInfoMesa() => _api.getInfoMesa();
 
 }
