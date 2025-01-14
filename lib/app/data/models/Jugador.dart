@@ -11,7 +11,6 @@ class Jugador {
   final String profilePhotoPath;
   final List<Detalle>? detalle;
 
-
   Jugador({
     required this.id,
     required this.name,
@@ -20,7 +19,6 @@ class Jugador {
     required this.saldo,
     required this.profilePhotoPath,
     this.detalle,
-
   });
 
   factory Jugador.fromJson(String str) => Jugador.fromMap(json.decode(str));
@@ -28,25 +26,28 @@ class Jugador {
   String toJson() => json.encode(toMap());
 
   factory Jugador.fromMap(Map<String, dynamic> json) => Jugador(
-    id: json["id"],
-    name: json["name"],
-    username: json["username"],
-    email: json["email"],
-    saldo: json["saldo"].toString(),
-    profilePhotoPath: json["profile_photo_path"],
-    detalle: (json["detalle"]!= null)?List<Detalle>.from(json["detalle"].map((x) => Detalle.fromMap(x))):null,
-  );
+        id: json["id"],
+        name: json["name"],
+        username: json["username"],
+        email: json["email"],
+        saldo: json["saldo"].toString(),
+        profilePhotoPath: json["profile_photo_path"],
+        detalle: (json["detalle"] != null)
+            ? List<Detalle>.from(json["detalle"].map((x) => Detalle.fromMap(x)))
+            : null,
+      );
 
   Map<String, dynamic> toMap() => {
-    "id": id,
-    "name": name,
-    "username": username,
-    "email": email,
-    "saldo": saldo,
-    "profile_photo_path": profilePhotoPath,
-    "detalle": (detalle!=null )?List<dynamic>.from(detalle!.map((x) => x.toMap())):null,
-
-  };
+        "id": id,
+        "name": name,
+        "username": username,
+        "email": email,
+        "saldo": saldo,
+        "profile_photo_path": profilePhotoPath,
+        "detalle": (detalle != null)
+            ? List<dynamic>.from(detalle!.map((x) => x.toMap()))
+            : null,
+      };
 }
 
 class Detalle {
@@ -58,7 +59,7 @@ class Detalle {
   final int isBigBlind;
   final String montoApuesta;
   final String posicionJugadorEnSilla;
-  final int apuesta;
+  final String apuesta;
   final List<Carta>? cartas;
 
   Detalle({
@@ -79,29 +80,32 @@ class Detalle {
   String toJson() => json.encode(toMap());
 
   factory Detalle.fromMap(Map<String, dynamic> json) => Detalle(
-    id: json["id"],
-    partidaId: json["partida_id"],
-    userId: json["user_id"],
-    isDealer: json["is_dealer"],
-    isSmallBlind: json["is_small_blind"],
-    isBigBlind: json["is_big_blind"],
-    montoApuesta: json["monto_apuesta"].toString(),
-    posicionJugadorEnSilla: json["posicion_jugador_en_silla"],
-    apuesta: json["apuesta"],
-    cartas: (json["cartas"]!=null)?List<Carta>.from(json["cartas"].map((x) => Carta.fromMap(x))):null,
-  );
+        id: json["id"],
+        partidaId: json["partida_id"],
+        userId: json["user_id"],
+        isDealer: json["is_dealer"],
+        isSmallBlind: json["is_small_blind"],
+        isBigBlind: json["is_big_blind"],
+        montoApuesta: json["monto_apuesta"].toString(),
+        posicionJugadorEnSilla: json["posicion_jugador_en_silla"],
+        apuesta: json["apuesta"].toString(),
+        cartas: (json["cartas"] != null)
+            ? List<Carta>.from(json["cartas"].map((x) => Carta.fromMap(x)))
+            : null,
+      );
 
   Map<String, dynamic> toMap() => {
-    "id": id,
-    "partida_id": partidaId,
-    "user_id": userId,
-    "is_dealer": isDealer,
-    "is_small_blind": isSmallBlind,
-    "is_big_blind": isBigBlind,
-    "monto_apuesta": montoApuesta,
-    "posicion_jugador_en_silla": posicionJugadorEnSilla,
-    "apuesta": apuesta,
-    "cartas": (cartas!=null)?List<Carta>.from(cartas!.map((x) => x.toMap())):null,
-  };
+        "id": id,
+        "partida_id": partidaId,
+        "user_id": userId,
+        "is_dealer": isDealer,
+        "is_small_blind": isSmallBlind,
+        "is_big_blind": isBigBlind,
+        "monto_apuesta": montoApuesta,
+        "posicion_jugador_en_silla": posicionJugadorEnSilla,
+        "apuesta": apuesta,
+        "cartas": (cartas != null)
+            ? List<Carta>.from(cartas!.map((x) => x.toMap()))
+            : null,
+      };
 }
-

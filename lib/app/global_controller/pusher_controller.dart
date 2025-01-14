@@ -1,18 +1,19 @@
-
 import 'dart:convert';
+import 'dart:developer';
+import 'dart:ffi';
 
 import 'package:com.dima.digixpoker/app/data/models/Carta.dart';
 import 'package:com.dima.digixpoker/app/data/models/Jugador.dart';
 import 'package:com.dima.digixpoker/app/data/models/Partida.dart';
 import 'package:com.dima.digixpoker/app/data/models/RequestInfoMesa.dart';
 import 'package:com.dima.digixpoker/app/modules/home_vertical/home_vertical_controller.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get/get.dart';
 import 'package:pusher_channels_flutter/pusher_channels_flutter.dart';
 import '../utils/constants.dart';
 
-class PusherController  extends GetxController{
-
+class PusherController extends GetxController {
   final PusherChannelsFlutter pusher = Get.find<PusherChannelsFlutter>();
   final _storage = Get.find<FlutterSecureStorage>();
   Rx<Jugador>? jugador1;
@@ -27,11 +28,12 @@ class PusherController  extends GetxController{
   Rx<Jugador>? jugadorLocal;
   List<Jugador> jugadores = [];
   List<Carta> cartas_comunitarias = [];
+
   var en_espera = false.obs;
   var datosOk = false.obs;
 
-  iniciarPusher() async{
-    if(pusher.connectionState=="DISCONNECTED"){
+  iniciarPusher() async {
+    if (pusher.connectionState == "DISCONNECTED") {
       await pusher.init(
         apiKey: PUSHER_APP_KEY,
         cluster: PUSHER_APP_CLUSTER,
@@ -41,23 +43,28 @@ class PusherController  extends GetxController{
     await pusher.connect();
   }
 
-
   void onEvent(PusherEvent event) async {
-
     ///iniciar partida
     ///
-    print("este es el evento desde el pusher /////////////////////////////////////////////////////////////////////////");
+    print(
+        "este es el evento desde el pusher /////////////////////////////////////////////////////////////////////////");
     print(event);
-    if(event.eventName=="actualizar-juego"){
+    if (event.eventName == "actualizar-juego") {
+      print(
+          "este es el evento actualizar-juego desde el pusher /////////////////////////////////////////////////////////////////////////");
       Map<String, dynamic> response = json.decode(event.data);
-
-
+      print("este es el response");
+      debugPrint(jsonEncode(response), wrapWidth: 1024);
       //actualizando el estado de la partida
       Partida partida = Partida.fromMap(response["partida"]);
-      en_espera.value= partida.estadoPartida=="en_espera";
+      en_espera.value = partida.estadoPartida == "en_espera";
+      Get.find<HomeVerticalController>().montoBote = partida.montoTotalBote;
+      update(["mesaGeneral"]);
+      print("este es el estado de la partida");
       print(en_espera.value);
       //actualizando el listado de jugadores
-      jugadores = List<Jugador>.from(response["jugadores"].map((x) => Jugador.fromMap(x)));
+      jugadores = List<Jugador>.from(
+          response["jugadores"].map((x) => Jugador.fromMap(x)));
 
       await asignarJugadores();
       jugadorLocal!.refresh();
@@ -66,35 +73,48 @@ class PusherController  extends GetxController{
       print("este es el jugador local");
       print(jugadorLocal!.value.detalle!.first.cartas);
 
-      if(jugadorLocal!.value.detalle!.first.cartas!.isNotEmpty){
-        datosOk.value=true;
+      if (jugadorLocal!.value.detalle!.first.cartas!.isNotEmpty) {
+        datosOk.value = true;
       }
 
+      if (response["cartas_comunitarias"] != null) {
+        print("estas son las cartas comunitarias");
+        print(cartas_comunitarias);
+      }
+      update(["mesaVerde"]);
     }
-
-
+    if (event.eventName == "mostrar-cartas-comunitarias") {
+      print("mostrar cartas preFlop");
+      print(event.data);
+      Map<String, dynamic> response = json.decode(event.data);
+      cartas_comunitarias = List<Carta>.from(
+          response["cartas_comunitarias"].map((x) => Carta.fromMap(x)));
+      print(cartas_comunitarias);
+      for (int i = 0; i < 3; i++) {
+        Get.find<HomeVerticalController>()
+            .flipCard(i); // Flip the first 3 cards
+        await Future.delayed(Duration(milliseconds: 1500));
+      }
+    }
   }
 
   conectarCanal(String nameChannel) async {
-    if(pusher.connectionState == "DISCONNECTED"){
-     await iniciarPusher();
+    if (pusher.connectionState == "DISCONNECTED") {
+      await iniciarPusher();
     }
 
-      PusherChannel? canal =  pusher.getChannel(nameChannel);
+    PusherChannel? canal = pusher.getChannel(nameChannel);
 
-      print("ESTE ES EL ESTADO DE los canales ${pusher.channels}");
-      if(canal?.channelName!=nameChannel){
-       await pusher.subscribe(channelName: nameChannel);
-      }
-
-
-
+    print("ESTE ES EL ESTADO DE los canales ${pusher.channels}");
+    if (canal?.channelName != nameChannel) {
+      await pusher.subscribe(channelName: nameChannel);
+    }
   }
 
   asignarSilla(Jugador jugador, String silla, Rx<Jugador> jugadorLocal) {
     switch (silla) {
       case "1":
-        if(jugador.id == jugadorLocal.value.id){
+        if (jugador.id == jugadorLocal.value.id) {
           jugadorLocal = jugador.obs;
           print("es el jugador $silla----- ${jugadorLocal.value.name}");
         }
@@ -102,7 +122,7 @@ class PusherController  extends GetxController{
         jugador1!.refresh();
         break;
       case "2":
-        if(jugador.id == jugadorLocal.value.id){
+        if (jugador.id == jugadorLocal.value.id) {
           jugadorLocal = jugador.obs;
           print("es el jugador $silla----- ${jugadorLocal.value.name}");
         }
@@ -111,7 +131,7 @@ class PusherController  extends GetxController{
 
         break;
       case "3":
-        if(jugador.id == jugadorLocal.value.id){
+        if (jugador.id == jugadorLocal.value.id) {
           jugadorLocal = jugador.obs;
           print("es el jugador $silla----- ${jugadorLocal.value.name}");
         }
@@ -119,16 +139,15 @@ class PusherController  extends GetxController{
         jugador3!.refresh();
         break;
       case "4":
-        if(jugador.id == jugadorLocal.value.id){
+        if (jugador.id == jugadorLocal.value.id) {
           jugadorLocal = jugador.obs;
           print("es el jugador $silla----- ${jugadorLocal.value.name}");
-
         }
         jugador4 = jugador.obs;
         jugador4!.refresh();
         break;
       case "5":
-        if(jugador.id == jugadorLocal.value.id){
+        if (jugador.id == jugadorLocal.value.id) {
           jugadorLocal = jugador.obs;
           print("es el jugador $silla----- ${jugadorLocal.value.name}");
         }
@@ -137,17 +156,16 @@ class PusherController  extends GetxController{
 
         break;
       case "6":
-        if(jugador.id == jugadorLocal.value.id){
+        if (jugador.id == jugadorLocal.value.id) {
           jugadorLocal = jugador.obs;
           print("es el jugador $silla----- ${jugadorLocal.value.name}");
-
         }
         jugador6 = jugador.obs;
         jugador6!.refresh();
 
         break;
       case "7":
-        if(jugador.id == jugadorLocal.value.id){
+        if (jugador.id == jugadorLocal.value.id) {
           jugadorLocal = jugador.obs;
           print("es el jugador $silla----- ${jugadorLocal.value.name}");
         }
@@ -156,7 +174,7 @@ class PusherController  extends GetxController{
 
         break;
       case "8":
-        if(jugador.id == jugadorLocal.value.id){
+        if (jugador.id == jugadorLocal.value.id) {
           jugadorLocal = jugador.obs;
           print("es el jugador $silla----- ${jugadorLocal.value.name}");
         }
@@ -166,7 +184,7 @@ class PusherController  extends GetxController{
         break;
 
       case "9":
-        if(jugador.id == jugadorLocal.value.id){
+        if (jugador.id == jugadorLocal.value.id) {
           jugadorLocal = jugador.obs;
           print("es el jugador $silla----- ${jugadorLocal.value.name}");
         }
@@ -174,54 +192,65 @@ class PusherController  extends GetxController{
         jugador9!.refresh();
         break;
     }
-
   }
-  asignarJugadores() async{
+
+  asignarJugadores() async {
     String? usuario = await _storage.read(key: "jugador");
     Jugador jugador = Jugador.fromJson(json.decode(usuario!));
     print(jugador);
-    jugadorLocal= jugador.obs;
+    jugadorLocal = jugador.obs;
     print(jugadorLocal!.value.name);
 
-
-
-    jugadorLocal = (jugadores.firstWhere((element) => element.id == jugadorLocal!.value.id) ).obs;
-    int posicionSilla = int.parse(jugadorLocal!.value.detalle!.first.posicionJugadorEnSilla);
-    jugadores= await ordenarSegunUsuario(jugadores, posicionSilla, jugadorLocal!);
+    jugadorLocal = (jugadores
+        .firstWhere((element) => element.id == jugadorLocal!.value.id)).obs;
+    int posicionSilla =
+        int.parse(jugadorLocal!.value.detalle!.first.posicionJugadorEnSilla);
+    jugadores =
+        await ordenarSegunUsuario(jugadores, posicionSilla, jugadorLocal!);
 
     for (var jugador in jugadores) {
       int silla = int.parse(jugador.detalle!.first.posicionJugadorEnSilla);
-      if(silla> posicionSilla){
+      if (silla > posicionSilla) {
         silla = silla - posicionSilla;
-      }else{
-        silla = 9- (posicionSilla - silla);
+      } else {
+        silla = 9 - (posicionSilla - silla);
       }
       asignarSilla(jugador, silla.toString(), jugadorLocal!);
     }
-
   }
 
- Future<List<Jugador>> ordenarSegunUsuario(List<Jugador> jugadores, int posicionSilla, Rx<Jugador> jugadorLocal) async{
-
-
-    List<Jugador> menorQueOrdenados = numerosMenoresQueOrdenados(jugadores, posicionSilla);
-    List<Jugador> mayorQueOrdenados = numerosMayoresQueOrdenados(jugadores, posicionSilla);
-    List<Jugador> jugadoresOrdenados = [...mayorQueOrdenados,jugadorLocal.value,...menorQueOrdenados];
+  Future<List<Jugador>> ordenarSegunUsuario(List<Jugador> jugadores,
+      int posicionSilla, Rx<Jugador> jugadorLocal) async {
+    List<Jugador> menorQueOrdenados =
+        numerosMenoresQueOrdenados(jugadores, posicionSilla);
+    List<Jugador> mayorQueOrdenados =
+        numerosMayoresQueOrdenados(jugadores, posicionSilla);
+    List<Jugador> jugadoresOrdenados = [
+      ...mayorQueOrdenados,
+      jugadorLocal.value,
+      ...menorQueOrdenados
+    ];
 
     return jugadoresOrdenados;
-
   }
 
-  List<Jugador> numerosMenoresQueOrdenados(List<Jugador> jugadores, int numero) {
-    List<Jugador> menores = jugadores.where((n) => int.parse(n.detalle!.first.posicionJugadorEnSilla) < numero).toList();
+  List<Jugador> numerosMenoresQueOrdenados(
+      List<Jugador> jugadores, int numero) {
+    List<Jugador> menores = jugadores
+        .where(
+            (n) => int.parse(n.detalle!.first.posicionJugadorEnSilla) < numero)
+        .toList();
     menores.sort();
     return menores;
   }
 
-  List<Jugador> numerosMayoresQueOrdenados(List<Jugador> jugadores, int numero) {
-    List<Jugador> mayores = jugadores.where((n) => int.parse(n.detalle!.first.posicionJugadorEnSilla) > numero).toList();
+  List<Jugador> numerosMayoresQueOrdenados(
+      List<Jugador> jugadores, int numero) {
+    List<Jugador> mayores = jugadores
+        .where(
+            (n) => int.parse(n.detalle!.first.posicionJugadorEnSilla) > numero)
+        .toList();
     mayores.sort();
     return mayores;
   }
-
 }
