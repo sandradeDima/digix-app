@@ -2395,11 +2395,67 @@ class CuadroVerde extends StatelessWidget {
 
                             //Cartas
 
+                            // Positioned(
+                            //     top: 130,
+                            //     left: 250,
+                            //     child: (_.pusherController.datosOk.isTrue)
+                            //         ? _CartaJugador(
+                            //             palo: _
+                            //                 .pusherController
+                            //                 .jugadorLocal!
+                            //                 .value
+                            //                 .detalle!
+                            //                 .first
+                            //                 .cartas!
+                            //                 .first
+                            //                 .palo,
+                            //             valor: _
+                            //                 .pusherController
+                            //                 .jugadorLocal!
+                            //                 .value
+                            //                 .detalle!
+                            //                 .first
+                            //                 .cartas!
+                            //                 .first
+                            //                 .valor)
+                            //         : Image.asset(
+                            //             "assets/images/carta-textura.png",
+                            //             width: 130)),
+
+                            // Positioned(
+                            //   top: 130,
+                            //   left: 290,
+                            //   child: (_.pusherController.datosOk.isTrue)
+                            //       ? _CartaJugador(
+                            //           palo: _
+                            //               .pusherController
+                            //               .jugadorLocal!
+                            //               .value
+                            //               .detalle!
+                            //               .first
+                            //               .cartas!
+                            //               .last
+                            //               .palo,
+                            //           valor: _
+                            //               .pusherController
+                            //               .jugadorLocal!
+                            //               .value
+                            //               .detalle!
+                            //               .first
+                            //               .cartas!
+                            //               .last
+                            //               .valor)
+                            //       : Image.asset(
+                            //           "assets/images/carta-textura.png",
+                            //           width: 130),
+                            // ),
+
                             Positioned(
-                                top: 130,
-                                left: 250,
-                                child: (_.pusherController.datosOk.isTrue)
-                                    ? _CartaJugador(
+                              top: 130,
+                              left: 250,
+                              child: (_.pusherController.datosOk.isTrue)
+                                  ? PeelingCard(
+                                      faceUpCard: _CartaJugador(
                                         palo: _
                                             .pusherController
                                             .jugadorLocal!
@@ -2417,38 +2473,51 @@ class CuadroVerde extends StatelessWidget {
                                             .first
                                             .cartas!
                                             .first
-                                            .valor)
-                                    : Image.asset(
+                                            .valor,
+                                      ),
+                                    )
+                                  : PeelingCard(
+                                      faceUpCard: Image.asset(
                                         "assets/images/carta-textura.png",
-                                        width: 130)),
+                                        width: 130,
+                                      ),
+                                    ),
+                            ),
 
                             Positioned(
                               top: 130,
                               left: 290,
                               child: (_.pusherController.datosOk.isTrue)
-                                  ? _CartaJugador(
-                                      palo: _
-                                          .pusherController
-                                          .jugadorLocal!
-                                          .value
-                                          .detalle!
-                                          .first
-                                          .cartas!
-                                          .last
-                                          .palo,
-                                      valor: _
-                                          .pusherController
-                                          .jugadorLocal!
-                                          .value
-                                          .detalle!
-                                          .first
-                                          .cartas!
-                                          .last
-                                          .valor)
-                                  : Image.asset(
-                                      "assets/images/carta-textura.png",
-                                      width: 130),
+                                  ? PeelingCard(
+                                      faceUpCard: _CartaJugador(
+                                        palo: _
+                                            .pusherController
+                                            .jugadorLocal!
+                                            .value
+                                            .detalle!
+                                            .first
+                                            .cartas!
+                                            .last
+                                            .palo,
+                                        valor: _
+                                            .pusherController
+                                            .jugadorLocal!
+                                            .value
+                                            .detalle!
+                                            .first
+                                            .cartas!
+                                            .last
+                                            .valor,
+                                      ),
+                                    )
+                                  : PeelingCard(
+                                      faceUpCard: Image.asset(
+                                        "assets/images/carta-textura.png",
+                                        width: 130,
+                                      ),
+                                    ),
                             ),
+
                             Positioned(
                                 top: 80,
                                 left: 250,
@@ -3209,5 +3278,117 @@ class Fichas extends StatelessWidget {
                 ),
               ],
             ));
+  }
+}
+
+class CardPeelClipper extends CustomClipper<Path> {
+  final double revealPercent;
+
+  CardPeelClipper(this.revealPercent);
+
+  @override
+  Path getClip(Size size) {
+    final path = Path();
+
+    // Start at the top-left corner
+    path.moveTo(0, 0);
+
+    // Top edge
+    path.lineTo(size.width * (1 - revealPercent), 0);
+
+    // Diagonal/Bezier curve to bottom-left corner
+    path.quadraticBezierTo(
+      size.width * (1 - revealPercent / 2), // Control point horizontally
+      size.height * revealPercent, // Control point vertically
+      0, // End at bottom-left
+      size.height * revealPercent,
+    );
+
+    // Left edge
+    path.lineTo(0, 0);
+    path.close();
+
+    return path;
+  }
+
+  @override
+  bool shouldReclip(covariant CardPeelClipper oldClipper) {
+    return oldClipper.revealPercent != revealPercent;
+  }
+}
+
+class PeelingCard extends StatefulWidget {
+  final Widget faceUpCard;
+
+  const PeelingCard({required this.faceUpCard, Key? key}) : super(key: key);
+
+  @override
+  _PeelingCardState createState() => _PeelingCardState();
+}
+
+class _PeelingCardState extends State<PeelingCard>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  double _revealPercent =
+      0.0; // Tracks how much the card is revealed (0.0 - 1.0)
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 300),
+    );
+  }
+
+  void _onDragUpdate(DragUpdateDetails details) {
+    print("drag update");
+    print(widget.faceUpCard);
+    setState(() {
+      // Update reveal percent based on vertical drag distance
+      _revealPercent += details.delta.dy / 100; // Adjust sensitivity if needed
+      _revealPercent = _revealPercent.clamp(0.0, 1.0); // Keep it in bounds
+    });
+  }
+
+  void _onDragEnd(DragEndDetails details) {
+    // Snap back to face-down state if not sufficiently revealed
+    if (_revealPercent < 0.5) {
+      _controller
+          .animateBack(0.0, duration: const Duration(milliseconds: 200))
+          .then((_) {
+        setState(() {
+          _revealPercent = 0.0;
+        });
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onVerticalDragUpdate: _onDragUpdate,
+      onVerticalDragEnd: _onDragEnd,
+      child: Stack(
+        children: [
+          // Revealed portion: Face-up card
+          ClipPath(
+            clipper: CardPeelClipper(_revealPercent),
+            child: widget.faceUpCard,
+          ),
+          // Face-down card remains visible
+          Image.asset(
+            "assets/images/carta-textura.png",
+            width: 130,
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 }
