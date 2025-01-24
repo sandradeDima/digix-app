@@ -1,3 +1,5 @@
+import 'package:com.dima.digixpoker/app/data/models/RequestApuesta.dart';
+import 'package:com.dima.digixpoker/app/data/models/RequestIgualarApuesta.dart';
 import 'package:com.dima.digixpoker/app/data/models/RequestLogin.dart';
 import 'package:com.dima.digixpoker/app/data/models/RequestSala.dart';
 import 'package:com.dima.digixpoker/app/data/models/RequestSalas.dart';
@@ -12,9 +14,12 @@ import '../providers/home_api.dart';
 class HomeRepository {
   final HomeAPI _api = Get.find<HomeAPI>();
 
-
-  Future<RequestLogin> iniciarSesion(String userName, String password) => _api.iniciarSesion(userName,password);
-  Future<RequestVincularDispositivo?> vincularDispositivo(String codigo) => _api.vincularDispositivo(codigo);
+  Future<RequestLogin> iniciarSesion(String userName, String password) =>
+      _api.iniciarSesion(userName, password);
+  Future<RequestVincularDispositivo?> vincularDispositivo(String codigo) =>
+      _api.vincularDispositivo(codigo);
   Future<RequestInfoMesa?> getInfoMesa() => _api.getInfoMesa();
-
+  Future<Requestapuesta> apostar(String valorFicha, String partida_id,
+          String ronda_id, String accion_jugador) =>
+      _api.apostar(valorFicha, partida_id, ronda_id, accion_jugador);
 }

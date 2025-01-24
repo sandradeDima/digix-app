@@ -14,9 +14,7 @@ import '../../data/models/Jugador.dart';
 import '../../data/repositories/home_repository.dart';
 import '../../utils/constants.dart';
 
-class LoginController extends GetxController{
-
-
+class LoginController extends GetxController {
   final pusherController = Get.find<PusherController>();
 
   final _repository = Get.find<HomeRepository>();
@@ -31,67 +29,68 @@ class LoginController extends GetxController{
     super.onInit();
   }
 
-
-  ingresar() async{
-
-    if(datosOk.isTrue){
-      cargandoDatos.value=true;
-      try{
+  ingresar() async {
+    if (datosOk.isTrue) {
+      cargandoDatos.value = true;
+      try {
         update(["login"]);
-        final RequestLogin response = await _repository.iniciarSesion(user, password);
-
-
+        final RequestLogin response =
+            await _repository.iniciarSesion(user, password);
 
         Jugador jugador = response.jugador;
-          await _storage.write(key: "jugador", value: json.encode(jugador));
-          await _storage.write(key: "token", value: json.encode(response.token));
+        await _storage.write(key: "jugador", value: json.encode(jugador));
+        await _storage.write(key: "token", value: json.encode(response.token));
 
-          //pusherController.usuario= usuarioId;
-          Get.offAllNamed(AppRoutes.HOME_VERTICAL);
-          cargandoDatos.value=false;
-          update(["login"]);
-      } on DioException catch(e){
-        print(e.toString());
-            cargandoDatos.value=false;
-            mostrarMensaje("Error al iniciar sesión", json.decode(e.response!.data)["error"]);
-            Future.delayed(const Duration(seconds: 3), () {
-              Get.back();
-            });
+        //pusherController.usuario= usuarioId;
+        Get.offAllNamed(AppRoutes.HOME_VERTICAL);
+        cargandoDatos.value = false;
+        update(["login"]);
+      } on DioException catch (e) {
+        print(e);
+        cargandoDatos.value = false;
+        mostrarMensaje(
+            "Error al iniciar sesión", "Usuario o contraseña incorrectos");
+        Future.delayed(const Duration(seconds: 3), () {
+          Get.back();
+        });
+      } catch (e) {
+        print(e.toString() ?? "error desconocido");
+        cargandoDatos.value = false;
+        mostrarMensaje("Error al iniciar sesión", "Error desconocido");
+        Future.delayed(const Duration(seconds: 3), () {
+          Get.back();
+        });
       }
-
-
     }
-
-
   }
 
-  mostrarMensaje(String titulo, String mensaje){
-
-    Get.snackbar(titulo, mensaje,backgroundColor: Colors.black54,colorText: Colors.white,duration: const Duration(seconds: 5),
+  mostrarMensaje(String titulo, String mensaje) {
+    Get.snackbar(titulo, mensaje,
+        backgroundColor: Colors.black54,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 5),
         snackPosition: SnackPosition.BOTTOM);
   }
 
-
-  verificarDatosOk(){
-    if(user.isNotEmpty && password.length>5){
-      datosOk.value=true;
-    }else{
-      datosOk.value=false;
+  verificarDatosOk() {
+    if (user.isNotEmpty && password.length > 5) {
+      datosOk.value = true;
+    } else {
+      datosOk.value = false;
     }
   }
-  onUserChanged(String value){
+
+  onUserChanged(String value) {
     user = value;
     verificarDatosOk();
   }
-  onPasswordChanged(String value){
+
+  onPasswordChanged(String value) {
     password = value;
     verificarDatosOk();
   }
 
-
-  Future<String> getCodigoMesa() async{
-
-    return  await _storage.read(key: "codigoMesa")?? "no-mesa";
-
+  Future<String> getCodigoMesa() async {
+    return await _storage.read(key: "codigoMesa") ?? "no-mesa";
   }
 }

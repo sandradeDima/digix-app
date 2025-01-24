@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'dart:ffi';
 
 import 'package:com.dima.digixpoker/app/data/models/Jugador.dart';
+import 'package:com.dima.digixpoker/app/data/models/Partida.dart';
+import 'package:com.dima.digixpoker/app/data/models/RequestApuesta.dart';
 import 'package:com.dima.digixpoker/app/data/models/RequestInfoMesa.dart';
 import 'package:com.dima.digixpoker/app/data/repositories/home_repository.dart';
 import 'package:flutter/material.dart';
@@ -18,7 +21,14 @@ class HomeVerticalController extends GetxController {
   final repository = Get.find<HomeRepository>();
   Jugador? jugador;
   String montoBote = "0";
+  double? tiempoTurno;
+  var tiempoRestante = 0.0.obs;
+  int? timeBanksRestantes;
+  Timer? _timer;
+  Partida? partida;
+  String? ronda;
   var en_espera = true.obs;
+
   List<FlipCardController> flipCardControllers =
       List<FlipCardController>.generate(
     5,
@@ -95,8 +105,8 @@ class HomeVerticalController extends GetxController {
   int totalApuesta = 0;
 
   bool mostrarVacio = true;
-  bool mostrarAvatar = false;
-  bool mostrarCartas = false;
+  bool mostrarAvatar = true;
+  bool mostrarCartas = true;
   bool mostrarCartasMesa = false;
 
   Color colorSuperior = Colors.deepPurple.shade50;
@@ -113,16 +123,69 @@ class HomeVerticalController extends GetxController {
 
   int vista = 2;
 
+  int apuestaMayor = 0;
   @override
   void onInit() async {
+    super.onInit();
     String code = await getCodigoMesa();
     await pusherController.conectarCanal("channel-$code");
     update(["mesaVerde"]);
     await getInfoMesa();
     distribuirSaldoaFichas();
+    recalcularSaldo();
     determinarTotales();
+    update(["fichas"]);
+  }
 
-    super.onInit();
+  void startTimer() {
+    if (tiempoTurno == null || tiempoTurno == 0.0) {
+      // Do not start the timer if tiempoTurno is not set
+      return;
+    }
+
+    _timer?.cancel(); // Cancel any existing timer
+
+    _timer = Timer.periodic(Duration(milliseconds: 100), (timer) {
+      if (tiempoRestante.value > 0) {
+        tiempoRestante.value -= 0.1; // Decrease time
+      } else {
+        timer.cancel(); // Stop the timer
+        //tiempoRestante.value = tiempoTurno!; // Reset the timer automatically
+        update(["mesaGeneral"]); // Force a UI update (if needed)
+      }
+    });
+  }
+
+  void pauseTimer() {
+    _timer?.cancel(); // Cancel the timer
+  }
+
+  initializeTiempoTurno(String tiempoTurnoValue) {
+    tiempoTurno = double.tryParse(tiempoTurnoValue) ?? 0.0;
+
+    // Start the timer if tiempoTurno has a valid value
+    if (tiempoTurno! > 0) {
+      //startTimer();//
+      tiempoRestante.value = tiempoTurno!; // Set the remaining time
+    }
+
+    update(["juego"]); // Update the UI to reflect the new tiempoTurno
+  }
+
+  tapTimeBank() {
+    print("apretamos time bank");
+    if (timeBanksRestantes! > 0) {
+      tiempoRestante.value = tiempoTurno!;
+      timeBanksRestantes = timeBanksRestantes! - 1;
+      initializeTiempoTurno("20.0");
+      update(["juego"]);
+    }
+  }
+
+  @override
+  void onClose() {
+    _timer?.cancel(); // Safely cancel the timer if it's not null
+    super.onClose();
   }
 
   Future<String> getCodigoMesa() async {
@@ -131,11 +194,18 @@ class HomeVerticalController extends GetxController {
 
   getInfoMesa() async {
     RequestInfoMesa? response = await repository.getInfoMesa();
-    // pusherController.en_espera.value = response?.partida.estadoPartida=="en_espera";
+    Partida? partida = response?.partida;
+    pusherController.en_espera.value = partida?.estadoPartida == "en_espera";
+    recalcularSaldo();
+    update(["mesaGeneral"]);
+  }
+
+  void recalcularSaldo() {
     totalFichas = (pusherController.jugadorLocal != null)
         ? int.parse(pusherController.jugadorLocal!.value.saldo)
         : 0;
-    update(["mesaGeneral"]);
+    print("totalFichas recalcular saldo: ${totalFichas}");
+    update(["mesaGeneral", "mesaVerde"]);
   }
 
   Future<String> getCodigoUser() async {
@@ -150,82 +220,94 @@ class HomeVerticalController extends GetxController {
   }
 
   distribuirSaldoaFichas() {
-    if (totalFichas > 1000) {
-      int aux = totalFichas ~/ 1000;
+    int totalInicial = totalFichas; // Save the initial total
+    if (totalInicial > 1000) {
+      int aux = totalInicial ~/ 1000;
       ficha7.cantFichas = aux;
-      totalFichas = totalFichas - (aux * 1000);
+      totalInicial = totalInicial - (aux * 1000);
     }
+    print("totalFichas: ${totalFichas}");
 
-    print(totalFichas);
-    if (totalFichas > 500) {
-      int aux = totalFichas ~/ 500;
+    if (totalInicial > 500) {
+      int aux = totalInicial ~/ 500;
       ficha6.cantFichas = aux;
-      totalFichas = totalFichas - (aux * 500);
+      totalInicial = totalInicial - (aux * 500);
     }
+    print("totalFichas: ${totalFichas}");
 
-    if (totalFichas > 100) {
-      int aux = totalFichas ~/ 100;
+    if (totalInicial > 100) {
+      int aux = totalInicial ~/ 100;
       ficha5.cantFichas = aux;
-      totalFichas = totalFichas - (aux * 100);
+      totalInicial = totalInicial - (aux * 100);
     }
+    print("totalFichas: ${totalFichas}");
 
-    if (totalFichas > 50) {
-      int aux = totalFichas ~/ 50;
+    if (totalInicial > 50) {
+      int aux = totalInicial ~/ 50;
       ficha4.cantFichas = aux;
-      totalFichas = totalFichas - (aux * 50);
+      totalInicial = totalInicial - (aux * 50);
     }
+    print("totalFichas: ${totalFichas}");
 
-    if (totalFichas > 25) {
-      int aux = totalFichas ~/ 25;
+    if (totalInicial > 25) {
+      int aux = totalInicial ~/ 25;
       ficha3.cantFichas = aux;
-      totalFichas = totalFichas - (aux * 25);
+      totalInicial = totalInicial - (aux * 25);
     }
+    print("totalFichas: ${totalFichas}");
 
-    if (totalFichas > 10) {
-      int aux = totalFichas ~/ 10;
+    if (totalInicial > 10) {
+      int aux = totalInicial ~/ 10;
       ficha2.cantFichas = aux;
-      totalFichas = totalFichas - (aux * 10);
+      totalInicial = totalInicial - (aux * 10);
     }
+    print("totalFichas: ${totalFichas}");
 
-    if (totalFichas > 5) {
-      int aux = totalFichas ~/ 5;
+    if (totalInicial > 5) {
+      int aux = totalInicial ~/ 5;
+      print("totalInicial: ${totalInicial}");
+      print("aux: ${aux}");
       ficha1.cantFichas = aux;
-      totalFichas = totalFichas - (aux * 5);
+      totalInicial = totalInicial - (aux * 5);
     }
+    print("llega linea 201");
+    print("totalFichas: ${totalFichas}");
+
+    update(["fichas", "mesaVerde"]);
   }
 
   ///funciones propias del juego
-  cambiarVista() {
-    if (vista == 1) {
-      mostrarVacio = true;
-      mostrarCartas = false;
-      mostrarAvatar = false;
+  // cambiarVista() {
+  //   if (vista == 1) {
+  //     mostrarVacio = true;
+  //     mostrarCartas = false;
+  //     mostrarAvatar = false;
 
-      vista = 2;
-      update(["mesaGeneral"]);
-      return;
-    }
+  //     vista = 2;
+  //     update(["mesaGeneral"]);
+  //     return;
+  //   }
 
-    if (vista == 2) {
-      mostrarVacio = false;
-      mostrarCartas = false;
-      mostrarAvatar = true;
+  //   if (vista == 2) {
+  //     mostrarVacio = false;
+  //     mostrarCartas = false;
+  //     mostrarAvatar = true;
 
-      vista = 3;
-      update(["mesaGeneral"]);
-      return;
-    }
+  //     vista = 3;
+  //     update(["mesaGeneral"]);
+  //     return;
+  //   }
 
-    if (vista == 3) {
-      mostrarVacio = false;
-      mostrarCartas = true;
-      mostrarAvatar = true;
+  //   if (vista == 3) {
+  //     mostrarVacio = false;
+  //     mostrarCartas = true;
+  //     mostrarAvatar = true;
 
-      vista = 1;
-      update(["mesaGeneral"]);
-      return;
-    }
-  }
+  //     vista = 1;
+  //     update(["mesaGeneral"]);
+  //     return;
+  //   }
+  // }
 
   mostrarCartasMesaF() {
     mostrarCartasMesa = !mostrarCartasMesa;
@@ -258,6 +340,7 @@ class HomeVerticalController extends GetxController {
     int totalFicha6 = ficha6.valor * ficha6.cantFichas;
     int totalFicha7 = ficha7.valor * ficha7.cantFichas;
 
+    // Total chips available
     totalFichas = totalFicha1 +
         totalFicha2 +
         totalFicha3 +
@@ -265,10 +348,21 @@ class HomeVerticalController extends GetxController {
         totalFicha5 +
         totalFicha6 +
         totalFicha7;
+
+    // Reset total bet before recalculating
+    totalApuesta = 0;
     for (var element in listaApuestas) {
-      totalApuesta = totalApuesta + element.valor;
+      totalApuesta += element.valor;
     }
-    update(["mesaVerde", "mesaGeneral"]);
+
+    update(["mesaVerde", "mesaGeneral", "apuesta"]); // Ensure UI updates
+  }
+
+  String CalcularApuestaTotal(dynamic apuestaInicial) {
+    if (apuestaInicial == null) return "0";
+    // Add totalApuesta to the initial bet
+    int apuestaActual = totalApuesta + int.parse(apuestaInicial);
+    return apuestaActual.toString();
   }
 
   moverApuesta(DragUpdateDetails details) {
@@ -287,7 +381,9 @@ class HomeVerticalController extends GetxController {
       topApuesta = 440;
       update(["apuesta"]);
     } else {
-      mostrarMensaje("Apuesta Ejecutada");
+      mostrarMensaje("Apuesta Ejecutada", raise);
+      topApuesta = 440;
+      update(["apuesta"]);
     }
   }
 
@@ -299,13 +395,23 @@ class HomeVerticalController extends GetxController {
     if (listaApuestas.isNotEmpty) {
       for (var element in listaApuestas) {
         if (element.valor == ficha.valor) {
+          print("llega linea 312");
           listaApuestas.remove(element);
+          update(["apuesta"]);
+          determinarTotales();
           update(["apuesta"]);
 
           return;
         }
       }
     }
+  }
+
+  limpiarFichaLista() {
+    listaApuestas.clear();
+    update(["apuesta"]);
+    determinarTotales();
+    update(["apuesta"]);
   }
 
   existeFichaValor(Ficha ficha) {
@@ -354,6 +460,7 @@ class HomeVerticalController extends GetxController {
 
       listaApuestas = nuevaLista;
       ficha.cantFichas++;
+      print("llega linea 372");
       determinarTotales();
       update(["apuesta"]);
     }
@@ -373,14 +480,26 @@ class HomeVerticalController extends GetxController {
 
   quitarFichaMonton(Ficha ficha) {
     if (ficha.top > 800) {
-      ficha.top = 715;
+      ficha.top = 715; // Reset position
+      print("llega linea 390");
 
       if (listaApuestas.isNotEmpty) {
+        print("llega linea 392");
+
+        // Check if the chip exists in the bet list
         if (existeFichaValor(ficha) != -1) {
+          print("llega linea 394");
+
+          // Increase the chip count and remove from the list
           ficha.cantFichas++;
           quitarFichaLista(ficha);
+
+          // Recalculate total bet
+          totalApuesta -= ficha.valor; // Decrease the total bet amount
           determinarTotales();
+          update(["apuesta"]); // Notify the UI about changes
         } else {
+          print("llega linea 399");
           verificarMontoDescontar(ficha);
         }
       }
@@ -437,19 +556,11 @@ class HomeVerticalController extends GetxController {
     }
   }
 
-  void mostrarMensaje(String mensaje) {
+  void mostrarMensaje(
+      String mensaje, Future<Requestapuesta> Function() funcion) async {
+    // Show the dialog with a loading indicator until the function completes
     Get.dialog(
       AlertDialog(
-        actions: [
-          ElevatedButton(
-            onPressed: () {
-              Get.back();
-              topApuesta = 440;
-              update(["apuesta"]);
-            },
-            child: const Text("Aceptar"),
-          ),
-        ],
         backgroundColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
@@ -460,16 +571,18 @@ class HomeVerticalController extends GetxController {
               const SizedBox(
                 height: 20,
               ),
-              Text(
-                mensaje,
-                style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 22),
-                textAlign: TextAlign.center,
-              ),
+              const CircularProgressIndicator(), // Loading spinner
               const SizedBox(
                 height: 20,
+              ),
+              const Text(
+                "Cargando...",
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 22,
+                ),
+                textAlign: TextAlign.center,
               ),
             ],
           ),
@@ -478,6 +591,85 @@ class HomeVerticalController extends GetxController {
       barrierDismissible: false,
       barrierColor: Colors.black.withOpacity(0.8),
     );
+
+    try {
+      // Execute the function passed to this method
+      Requestapuesta response = await funcion();
+
+      // Check for success or error response
+      if (response.code != 200) {
+        print("Code: ${response.code}");
+        print("Error: ${response.message}");
+        // If an error occurs, close the dialog and show the snackbar
+        Get.back();
+        Get.snackbar(
+          "Error",
+          response.message,
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+        );
+      } else {
+        limpiarFichaLista();
+        determinarTotales();
+        getInfoMesa();
+
+        // If successful, update the dialog to show the success message and actions
+        Get.back();
+
+        Get.dialog(
+          AlertDialog(
+            actions: [
+              ElevatedButton(
+                onPressed: () {
+                  Get.back();
+                  getInfoMesa(); // Call GetInfoMesa
+                },
+                child: const Text("Cerrar"),
+              ),
+            ],
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+            content: Center(
+              child: Column(
+                children: [
+                  Image.asset('assets/images/logo_blanco.png', width: 300),
+                  const SizedBox(
+                    height: 20,
+                  ),
+                  Text(
+                    response.message,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 22,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(
+                    height: 20,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          barrierDismissible: false,
+          barrierColor: Colors.black.withOpacity(0.8),
+        );
+      }
+    } catch (e) {
+      // Handle unexpected errors
+      Get.back();
+      Get.snackbar(
+        "Error",
+        "Ha ocurrido un error inesperado.",
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+    }
   }
 
   String getSuit(String palo) {
@@ -493,5 +685,121 @@ class HomeVerticalController extends GetxController {
       default:
         return "";
     }
+  }
+
+  Future<Requestapuesta> allIn() async {
+    String PartidaId = partida!.id.toString();
+    String RondaId = ronda!;
+    String valor_ficha = totalFichas.toString();
+    String accion_jugador = "all_in";
+    Requestapuesta requestapuesta = await repository.apostar(
+        valor_ficha, PartidaId, RondaId, accion_jugador);
+    return requestapuesta;
+  }
+
+  Future<Requestapuesta> call() async {
+    initializeTiempoTurno(partida!.tiempoTurno);
+    _timer!.cancel();
+    String PartidaId = partida!.id.toString();
+    String RondaId = ronda!;
+    String valor_ficha = (apuestaMayor -
+            (num.tryParse(pusherController
+                    .jugadorLocal!.value.detalle!.first.apuesta) ??
+                0))
+        .toString();
+    print(pusherController.jugadorLocal!.value.detalle!.first.apuesta);
+    print(apuestaMayor);
+    print(valor_ficha);
+    String accion_jugador = "igualar";
+    Requestapuesta requestapuesta = await repository.apostar(
+        valor_ficha, PartidaId, RondaId, accion_jugador);
+    return requestapuesta;
+  }
+
+  Future<Requestapuesta> fold() async {
+    initializeTiempoTurno(partida!.tiempoTurno);
+    _timer!.cancel();
+    String PartidaId = partida!.id.toString();
+    String RondaId = ronda!;
+    String valor_ficha = totalFichas.toString();
+    String accion_jugador = "retirarse";
+    Requestapuesta requestapuesta = await repository.apostar(
+        valor_ficha, PartidaId, RondaId, accion_jugador);
+    return requestapuesta;
+  }
+
+  Future<Requestapuesta> check() async {
+    initializeTiempoTurno(partida!.tiempoTurno);
+    _timer!.cancel();
+
+    String PartidaId = partida!.id.toString();
+    String RondaId = ronda!;
+    String valor_ficha = "0";
+    String accion_jugador = "pasar";
+    Requestapuesta requestapuesta = await repository.apostar(
+        valor_ficha, PartidaId, RondaId, accion_jugador);
+    return requestapuesta;
+  }
+
+  Future<Requestapuesta> raise() async {
+    initializeTiempoTurno(partida!.tiempoTurno);
+    _timer!.cancel();
+    String PartidaId = partida!.id.toString();
+    String RondaId = ronda!;
+    String valor_ficha = (totalApuesta).toString();
+    String accion_jugador = "subir";
+    print("valor_ficha: ${valor_ficha}");
+    print("PartidaId: ${partida!.id}");
+    print("RondaId: ${ronda}");
+    print("accion_jugador: ${accion_jugador}");
+
+    Requestapuesta requestapuesta = await repository.apostar(
+        valor_ficha, PartidaId, RondaId, accion_jugador);
+    print("requestapuesta: ${requestapuesta}");
+    return requestapuesta;
+  }
+
+  MostrarMensajeGanador(String idGanador, bool esGanador) {
+    Get.dialog(
+      AlertDialog(
+        actions: [
+          ElevatedButton(
+            onPressed: () {
+              Get.back();
+            },
+            child: const Text("Aceptar"),
+          ),
+        ],
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+        content: Center(
+          child: Column(
+            children: [
+              Image.asset('assets/images/logo_blanco.png', width: 300),
+              const SizedBox(
+                height: 20,
+              ),
+              Text(
+                esGanador
+                    ? "Has ganado la ronda, felicidades!!!"
+                    : "El ganador es el jugador con id: ${idGanador}",
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 22,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(
+                height: 20,
+              ),
+            ],
+          ),
+        ),
+      ),
+      barrierDismissible: false,
+      barrierColor: Colors.black.withOpacity(0.8),
+    );
   }
 }

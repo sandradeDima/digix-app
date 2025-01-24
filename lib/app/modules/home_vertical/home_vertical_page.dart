@@ -63,6 +63,24 @@ class HomeVerticalPage extends StatelessWidget {
                             )),
                       ),
                     ),
+                  if (_.pusherController.ronda_finalizada.isTrue)
+                    Container(
+                      width: double.infinity,
+                      height: double.infinity,
+                      color: Colors.black.withOpacity(.7),
+                      child: Center(
+                        child: Container(
+                            padding: EdgeInsets.all(5),
+                            color: Colors.white,
+                            child: Text(
+                              "La ronda fue finalizada esperando la decision del ganador",
+                              style: TextStyle(
+                                  color: Colors.black,
+                                  fontSize: 30,
+                                  fontWeight: FontWeight.bold),
+                            )),
+                      ),
+                    ),
                 ],
               ),
             )));
@@ -409,6 +427,62 @@ class Mesa extends StatelessWidget {
                     width: 150,
                   ),
                 ),
+                Positioned(
+                    top: 575,
+                    left: 200,
+                    child: Column(
+                      children: [
+                        // Timer Bar
+                        if (_.tiempoTurno != null)
+                          Obx(() {
+                            double progress =
+                                (_.tiempoRestante.value / (_.tiempoTurno ?? 1))
+                                    .clamp(0.0, 1.0);
+                            return Container(
+                              width: 200,
+                              height: 10,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(5),
+                              ),
+                              child: FractionallySizedBox(
+                                alignment: Alignment.centerLeft,
+                                widthFactor:
+                                    progress, // Bar width reflects progress
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: (_.tiempoRestante.value >
+                                            _.tiempoTurno! * (1 / 3))
+                                        ? (_.tiempoRestante.value >
+                                                _.tiempoTurno! * (2 / 3)
+                                            ? Color(0xff71fdae)
+                                            : Colors.yellow)
+                                        : Colors.red,
+                                    borderRadius: BorderRadius.circular(5),
+                                  ),
+                                ),
+                              ),
+                            );
+                          }),
+                        const SizedBox(height: 10), // Spacing
+                        // Real-Time Timer Text
+                        if (_.tiempoTurno != null)
+                          Obx(() {
+                            String displayTime = (_.tiempoRestante.value > 0)
+                                ? _.tiempoRestante.value.toStringAsFixed(1) +
+                                    "s"
+                                : "Se acabo el tiempo";
+                            return Text(
+                              displayTime,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            );
+                          }),
+                      ],
+                    )),
 
                 //cartasMesa
                 // if (_.mostrarCartasMesa &&
@@ -771,7 +845,7 @@ class Mesa extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          "Bet: \$${_.pusherController.jugadorLocal?.value.detalle!.first.apuesta}",
+                          "Bet: \$${_.CalcularApuestaTotal(_.pusherController.jugadorLocal?.value.detalle!.first.apuesta)}",
                           style: const TextStyle(
                               color: Color(0xff71fdae),
                               fontSize: 18,
@@ -824,145 +898,192 @@ class Mesa extends StatelessWidget {
                 Positioned(
                   top: 500,
                   right: 90,
-                  child: Container(
-                      decoration: BoxDecoration(
-                        color: const Color(0xff4dd61d),
-                        gradient: const LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Color(0xff4dd61d),
-                            Color(0xff2c8a0f),
-                          ],
+                  child: GestureDetector(
+                    onTap: () => {_.tapTimeBank()},
+                    child: Container(
+                        decoration: BoxDecoration(
+                          // color: _.timeBanksRestantes != null &&
+                          //         _.timeBanksRestantes! > 0
+                          //     ? const Color(0xff4dd61d)
+                          //     : Colors.grey,
+                          color: Colors.grey,
+                          gradient: _.timeBanksRestantes != null &&
+                                  _.timeBanksRestantes! > 0
+                              ? LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Color(0xff4dd61d),
+                                    Color(0xff2c8a0f),
+                                  ],
+                                )
+                              : LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Colors.grey,
+                                    Colors.black12,
+                                  ],
+                                ),
+
+                          borderRadius: BorderRadius.circular(40),
                         ),
-                        borderRadius: BorderRadius.circular(40),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                          vertical: 5, horizontal: 10),
-                      width: 100,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
-                            children: [
-                              const Text("TIME",
+                        padding: const EdgeInsets.symmetric(
+                            vertical: 5, horizontal: 10),
+                        width: 100,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Column(
+                              children: [
+                                const Text("TIME",
+                                    style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        height: 1.1),
+                                    textAlign: TextAlign.center),
+                                const Text("BANK",
+                                    style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        height: 1.1),
+                                    textAlign: TextAlign.center),
+                              ],
+                            ),
+                            Container(
+                              padding: EdgeInsets.symmetric(
+                                  vertical: 3, horizontal: 7),
+                              decoration: BoxDecoration(
+                                  color: Color(0xff08572b),
+                                  borderRadius: BorderRadius.circular(100)),
+                              child: Text(
+                                  _.timeBanksRestantes != null
+                                      ? _.timeBanksRestantes.toString()
+                                      : "0",
                                   style: TextStyle(
                                       color: Colors.white,
-                                      fontSize: 12,
+                                      fontSize: 15,
                                       fontWeight: FontWeight.bold,
                                       height: 1.1),
                                   textAlign: TextAlign.center),
-                              const Text("BANK",
-                                  style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                      height: 1.1),
-                                  textAlign: TextAlign.center),
-                            ],
-                          ),
-                          Container(
-                            padding: EdgeInsets.symmetric(
-                                vertical: 3, horizontal: 7),
-                            decoration: BoxDecoration(
-                                color: Color(0xff08572b),
-                                borderRadius: BorderRadius.circular(100)),
-                            child: const Text("3",
-                                style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.bold,
-                                    height: 1.1),
-                                textAlign: TextAlign.center),
-                          )
-                        ],
-                      )),
+                            )
+                          ],
+                        )),
+                  ),
                 ),
 
                 //fichasIconos
                 if (1 > 0) ...[
                   //iconos fichas izquierda
                   Positioned(
-                    top: 110,
-                    left: 200,
+                    top: 160,
+                    left: 225,
                     child: Column(
                       children: [
-                        Image.asset(
-                          "assets/images/ficha_amarilla.png",
-                          width: 20,
-                        ),
-                        Text(
-                          "12000",
-                          style: TextStyle(color: Colors.white),
-                        ),
+                        Transform(
+                            transform: Matrix4.identity()..rotateZ(4.2),
+                            child: Image.asset(
+                              "assets/images/icono-fichas.png",
+                              width: 30,
+                            )),
                       ],
                     ),
                   ),
                   Positioned(
                     top: 235,
                     left: 180,
-                    child: Transform(
-                        transform: Matrix4.identity()..rotateZ(3.6),
-                        child: Image.asset(
-                          "assets/images/icono-fichas.png",
-                          width: 30,
-                        )),
+                    child: Row(
+                      children: [
+                        Transform(
+                            transform: Matrix4.identity()..rotateZ(3.6),
+                            child: Image.asset(
+                              "assets/images/icono-fichas.png",
+                              width: 30,
+                            )),
+                      ],
+                    ),
                   ),
                   Positioned(
                     top: 320,
                     left: 180,
-                    child: Transform(
-                        transform: Matrix4.identity()..rotateZ(3.18),
-                        child: Image.asset(
-                          "assets/images/icono-fichas.png",
-                          width: 30,
-                        )),
+                    child: Row(
+                      children: [
+                        Transform(
+                            transform: Matrix4.identity()..rotateZ(3.18),
+                            child: Image.asset(
+                              "assets/images/icono-fichas.png",
+                              width: 30,
+                            )),
+                      ],
+                    ),
                   ),
                   Positioned(
                     top: 470,
                     left: 180,
-                    child: Transform(
-                        transform: Matrix4.identity()..rotateZ(3.18),
-                        child: Image.asset(
-                          "assets/images/icono-fichas.png",
-                          width: 30,
-                        )),
+                    child: Row(
+                      children: [
+                        Transform(
+                            transform: Matrix4.identity()..rotateZ(3.18),
+                            child: Image.asset(
+                              "assets/images/icono-fichas.png",
+                              width: 30,
+                            )),
+                      ],
+                    ),
                   ),
                   //iconos fichas derecha
                   Positioned(
                     top: 133,
                     right: 240,
-                    child: Transform(
-                        transform: Matrix4.identity()..rotateZ(-1.1),
-                        child: Image.asset(
-                          "assets/images/icono-fichas.png",
-                          width: 30,
-                        )),
+                    child: Row(
+                      children: [
+                        Transform(
+                            transform: Matrix4.identity()..rotateZ(-1.1),
+                            child: Image.asset(
+                              "assets/images/icono-fichas.png",
+                              width: 30,
+                            )),
+                      ],
+                    ),
                   ),
                   Positioned(
                     top: 175,
                     right: 180,
-                    child: Transform(
-                        transform: Matrix4.identity()..rotateZ(-0.4),
-                        child: Image.asset(
-                          "assets/images/icono-fichas.png",
-                          width: 30,
-                        )),
+                    child: Row(
+                      children: [
+                        Transform(
+                            transform: Matrix4.identity()..rotateZ(-0.4),
+                            child: Image.asset(
+                              "assets/images/icono-fichas.png",
+                              width: 30,
+                            )),
+                      ],
+                    ),
                   ),
                   Positioned(
                     top: 265,
                     right: 150,
-                    child: Image.asset(
-                      "assets/images/icono-fichas.png",
-                      width: 30,
+                    child: Row(
+                      children: [
+                        Image.asset(
+                          "assets/images/icono-fichas.png",
+                          width: 30,
+                        ),
+                      ],
                     ),
                   ),
                   Positioned(
                     top: 415,
                     right: 150,
-                    child: Image.asset(
-                      "assets/images/icono-fichas.png",
-                      width: 30,
+                    child: Row(
+                      children: [
+                        Image.asset(
+                          "assets/images/icono-fichas.png",
+                          width: 30,
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -1335,211 +1456,222 @@ class Mesa extends StatelessWidget {
                   //cartas izquierda
                   ...[
                   //carta4
-                  Positioned(
-                      left: -15,
-                      top: 400,
-                      child: RotatedBox(
-                        quarterTurns: 1,
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Image.asset(
-                              "assets/images/carta-textura.png",
-                              width: 60,
-                            ),
-                            Positioned(
-                                left: 30,
-                                child: Image.asset(
-                                  "assets/images/carta-textura.png",
-                                  width: 60,
-                                ))
-                          ],
-                        ),
-                      )),
-
-                  //carta3
-                  Positioned(
-                      left: -15,
-                      top: 250,
-                      child: RotatedBox(
-                        quarterTurns: 1,
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Image.asset(
-                              "assets/images/carta-textura.png",
-                              width: 60,
-                            ),
-                            Positioned(
-                                left: 30,
-                                child: Image.asset(
-                                  "assets/images/carta-textura.png",
-                                  width: 60,
-                                ))
-                          ],
-                        ),
-                      )),
+                  if (_.pusherController.jugador1?.value != null)
+                    Positioned(
+                        left: -15,
+                        top: 400,
+                        child: RotatedBox(
+                          quarterTurns: 1,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Image.asset(
+                                "assets/images/carta-textura.png",
+                                width: 60,
+                              ),
+                              Positioned(
+                                  left: 30,
+                                  child: Image.asset(
+                                    "assets/images/carta-textura.png",
+                                    width: 60,
+                                  ))
+                            ],
+                          ),
+                        )),
+                  if (_.pusherController.jugador2?.value != null)
+                    //carta2
+                    Positioned(
+                        left: -15,
+                        top: 250,
+                        child: RotatedBox(
+                          quarterTurns: 1,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Image.asset(
+                                "assets/images/carta-textura.png",
+                                width: 60,
+                              ),
+                              Positioned(
+                                  left: 30,
+                                  child: Image.asset(
+                                    "assets/images/carta-textura.png",
+                                    width: 60,
+                                  ))
+                            ],
+                          ),
+                        )),
 
                   //carta2
-                  Positioned(
-                      left: 20,
-                      top: 90,
-                      child: Transform(
-                        transform: Matrix4.identity()..rotateZ(0.4),
-                        child: RotatedBox(
-                          quarterTurns: 1,
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              Image.asset(
-                                "assets/images/carta-textura.png",
-                                width: 60,
-                              ),
-                              Positioned(
-                                  left: 30,
-                                  child: Image.asset(
-                                    "assets/images/carta-textura.png",
-                                    width: 60,
-                                  ))
-                            ],
+                  if (_.pusherController.jugador3?.value != null)
+                    Positioned(
+                        left: 20,
+                        top: 90,
+                        child: Transform(
+                          transform: Matrix4.identity()..rotateZ(0.4),
+                          child: RotatedBox(
+                            quarterTurns: 1,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Image.asset(
+                                  "assets/images/carta-textura.png",
+                                  width: 60,
+                                ),
+                                Positioned(
+                                    left: 30,
+                                    child: Image.asset(
+                                      "assets/images/carta-textura.png",
+                                      width: 60,
+                                    ))
+                              ],
+                            ),
                           ),
-                        ),
-                      )),
+                        )),
 
-                  //carta1
-                  Positioned(
-                      left: 180,
-                      top: -25,
-                      child: Transform(
-                        transform: Matrix4.identity()..rotateZ(1.1),
-                        child: RotatedBox(
-                          quarterTurns: 1,
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              Image.asset(
-                                "assets/images/carta-textura.png",
-                                width: 60,
-                              ),
-                              Positioned(
-                                  left: 30,
-                                  child: Image.asset(
-                                    "assets/images/carta-textura.png",
-                                    width: 60,
-                                  ))
-                            ],
+                  //carta4
+                  if (_.pusherController.jugador4?.value != null)
+                    Positioned(
+                        left: 180,
+                        top: -25,
+                        child: Transform(
+                          transform: Matrix4.identity()..rotateZ(1.1),
+                          child: RotatedBox(
+                            quarterTurns: 1,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Image.asset(
+                                  "assets/images/carta-textura.png",
+                                  width: 60,
+                                ),
+                                Positioned(
+                                    left: 30,
+                                    child: Image.asset(
+                                      "assets/images/carta-textura.png",
+                                      width: 60,
+                                    ))
+                              ],
+                            ),
                           ),
-                        ),
-                      )),
+                        )),
 
                   //cartas derecha
 
                   //carta5
-                  Positioned(
-                      right: -20,
-                      top: 400,
-                      child: RotatedBox(
-                        quarterTurns: 1,
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Image.asset(
-                              "assets/images/carta-textura.png",
-                              width: 60,
-                            ),
-                            Positioned(
-                                left: 30,
-                                child: Image.asset(
-                                  "assets/images/carta-textura.png",
-                                  width: 60,
-                                ))
-                          ],
-                        ),
-                      )),
+                  if (_.pusherController.jugador8?.value != null)
+                    Positioned(
+                        right: -20,
+                        top: 400,
+                        child: RotatedBox(
+                          quarterTurns: 1,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Image.asset(
+                                "assets/images/carta-textura.png",
+                                width: 60,
+                              ),
+                              Positioned(
+                                  left: 30,
+                                  child: Image.asset(
+                                    "assets/images/carta-textura.png",
+                                    width: 60,
+                                  ))
+                            ],
+                          ),
+                        )),
                   //carta6
-                  Positioned(
-                      right: -20,
-                      top: 250,
-                      child: RotatedBox(
-                        quarterTurns: 1,
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Image.asset(
-                              "assets/images/carta-textura.png",
-                              width: 60,
-                            ),
-                            Positioned(
-                                left: 30,
-                                child: Image.asset(
+                  if (_.pusherController.jugador7?.value != null)
+                    Positioned(
+                        right: -20,
+                        top: 250,
+                        child: RotatedBox(
+                          quarterTurns: 1,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Image.asset(
+                                "assets/images/carta-textura.png",
+                                width: 60,
+                              ),
+                              Positioned(
+                                  left: 30,
+                                  child: Image.asset(
+                                    "assets/images/carta-textura.png",
+                                    width: 60,
+                                  ))
+                            ],
+                          ),
+                        )),
+                  //carta7
+                  if (_.pusherController.jugador6?.value != null)
+                    Positioned(
+                        right: 10,
+                        top: 120,
+                        child: Transform(
+                          transform: Matrix4.identity()..rotateZ(-0.4),
+                          child: RotatedBox(
+                            quarterTurns: 1,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Image.asset(
                                   "assets/images/carta-textura.png",
                                   width: 60,
-                                ))
-                          ],
-                        ),
-                      )),
-                  //carta7
-                  Positioned(
-                      right: 10,
-                      top: 120,
-                      child: Transform(
-                        transform: Matrix4.identity()..rotateZ(-0.4),
-                        child: RotatedBox(
-                          quarterTurns: 1,
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              Image.asset(
-                                "assets/images/carta-textura.png",
-                                width: 60,
-                              ),
-                              Positioned(
-                                  left: 30,
-                                  child: Image.asset(
-                                    "assets/images/carta-textura.png",
-                                    width: 60,
-                                  ))
-                            ],
+                                ),
+                                Positioned(
+                                    left: 30,
+                                    child: Image.asset(
+                                      "assets/images/carta-textura.png",
+                                      width: 60,
+                                    ))
+                              ],
+                            ),
                           ),
-                        ),
-                      )),
+                        )),
                   //carta8
-                  Positioned(
-                      right: 120,
-                      top: 60,
-                      child: Transform(
-                        transform: Matrix4.identity()..rotateZ(-1.1),
-                        child: RotatedBox(
-                          quarterTurns: 1,
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              Image.asset(
-                                "assets/images/carta-textura.png",
-                                width: 60,
-                              ),
-                              Positioned(
-                                  left: 30,
-                                  child: Image.asset(
-                                    "assets/images/carta-textura.png",
-                                    width: 60,
-                                  ))
-                            ],
+                  if (_.pusherController.jugador5?.value != null)
+                    Positioned(
+                        right: 120,
+                        top: 60,
+                        child: Transform(
+                          transform: Matrix4.identity()..rotateZ(-1.1),
+                          child: RotatedBox(
+                            quarterTurns: 1,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Image.asset(
+                                  "assets/images/carta-textura.png",
+                                  width: 60,
+                                ),
+                                Positioned(
+                                    left: 30,
+                                    child: Image.asset(
+                                      "assets/images/carta-textura.png",
+                                      width: 60,
+                                    ))
+                              ],
+                            ),
                           ),
-                        ),
-                      )),
+                        )),
                 ],
 
                 //avatares
                 ...[
                   //jugador1
                   (_.pusherController.jugador1?.value != null)
-                      ? _Silla(
+                      ? PlayerSeat(
+                          isRightAligned: false,
                           jugador: _.pusherController.jugador1!.value,
                           topX1: 390,
                           topX2: 412,
-                          lefX1: -10,
-                          lefX2: 3,
+                          topX3: 470,
+                          leftX1: -10,
+                          leftX2: 3,
+                          leftX3: 180,
+                          rotacion: 3.18,
                         )
                       : Positioned(
                           top: 425,
@@ -1562,12 +1694,16 @@ class Mesa extends StatelessWidget {
                         ),
                   //jugador2
                   (_.pusherController.jugador2?.value != null)
-                      ? _Silla(
+                      ? PlayerSeat(
+                          isRightAligned: false,
                           jugador: _.pusherController.jugador2!.value,
                           topX1: 240,
                           topX2: 264,
-                          lefX1: -10,
-                          lefX2: 3,
+                          topX3: 320,
+                          leftX1: -10,
+                          leftX2: 3,
+                          leftX3: 180,
+                          rotacion: 3.18,
                         )
                       : Positioned(
                           top: 275,
@@ -1590,12 +1726,16 @@ class Mesa extends StatelessWidget {
                         ),
                   //jugador3
                   (_.pusherController.jugador3?.value != null)
-                      ? _Silla(
+                      ? PlayerSeat(
+                          isRightAligned: false,
                           jugador: _.pusherController.jugador3!.value,
                           topX1: 90,
                           topX2: 132,
-                          lefX1: 10,
-                          lefX2: 20,
+                          topX3: 235,
+                          leftX1: 10,
+                          leftX2: 20,
+                          leftX3: 180,
+                          rotacion: 3.6,
                         )
                       : Positioned(
                           top: 145,
@@ -1618,12 +1758,16 @@ class Mesa extends StatelessWidget {
                         ),
                   //jugador4
                   (_.pusherController.jugador4?.value != null)
-                      ? _Silla(
+                      ? PlayerSeat(
+                          isRightAligned: false,
                           jugador: _.pusherController.jugador4!.value,
                           topX1: -20,
                           topX2: 20,
-                          lefX1: 130,
-                          lefX2: 110,
+                          topX3: 160,
+                          leftX1: 130,
+                          leftX2: 110,
+                          leftX3: 225,
+                          rotacion: 4.2,
                         )
                       : Positioned(
                           top: 43,
@@ -1644,14 +1788,18 @@ class Mesa extends StatelessWidget {
                             ),
                           ),
                         ),
-                  //jugador5
+                  // jugador5
                   (_.pusherController.jugador8?.value != null)
-                      ? SillaDerecha(
+                      ? PlayerSeat(
+                          isRightAligned: true,
                           jugador: _.pusherController.jugador8!.value,
                           topX1: 390,
                           topX2: 412,
+                          topX3: 415,
                           rightX1: -45,
                           rightX2: -30,
+                          rightX3: 150,
+                          rotacion: 0.0,
                         )
                       : Positioned(
                           top: 425,
@@ -1674,12 +1822,16 @@ class Mesa extends StatelessWidget {
                         ),
                   //jugador6
                   (_.pusherController.jugador7?.value != null)
-                      ? SillaDerecha(
+                      ? PlayerSeat(
+                          isRightAligned: true,
                           jugador: _.pusherController.jugador7!.value,
                           topX1: 240,
                           topX2: 264,
+                          topX3: 265,
                           rightX1: -45,
                           rightX2: -30,
+                          rightX3: 150,
+                          rotacion: 0.0,
                         )
                       : Positioned(
                           top: 275,
@@ -1702,12 +1854,16 @@ class Mesa extends StatelessWidget {
                         ),
                   //jugador7
                   (_.pusherController.jugador6?.value != null)
-                      ? SillaDerecha(
+                      ? PlayerSeat(
+                          isRightAligned: true,
                           jugador: _.pusherController.jugador6!.value,
                           topX1: 88,
                           topX2: 132,
+                          topX3: 175,
                           rightX1: -30,
                           rightX2: -12,
+                          rightX3: 180,
+                          rotacion: -0.4,
                         )
                       : Positioned(
                           top: 145,
@@ -1731,12 +1887,16 @@ class Mesa extends StatelessWidget {
 
                   //jugador8
                   (_.pusherController.jugador5?.value != null)
-                      ? SillaDerecha(
+                      ? PlayerSeat(
+                          isRightAligned: true,
                           jugador: _.pusherController.jugador5!.value,
                           topX1: -20,
                           topX2: 20,
+                          topX3: 133,
                           rightX1: 60,
                           rightX2: 80,
+                          rightX3: 240,
+                          rotacion: -1.1,
                         )
                       : Positioned(
                           top: 45,
@@ -1759,57 +1919,71 @@ class Mesa extends StatelessWidget {
                         ),
                 ],
 
-                Positioned(
-                    top: 550,
-                    right: 10,
-                    child: GestureDetector(
-                      onTap: _.cambiarVista,
-                      child: Container(
-                        padding: EdgeInsets.all(10),
-                        color: Colors.amber,
-                        child: Text("Cambiar Vista"),
-                      ),
-                    )),
-                Positioned(
-                    top: 590,
-                    right: 10,
-                    child: GestureDetector(
-                      onTap: _.cambiarCheckFold,
-                      child: Container(
-                        padding: EdgeInsets.all(10),
-                        color: Colors.amber,
-                        child: Text("check/fold"),
-                      ),
-                    )),
-                Positioned(
-                    top: 590,
-                    right: 100,
-                    child: GestureDetector(
-                      onTap: _.cambiarAllInCall,
-                      child: Container(
-                        padding: EdgeInsets.all(10),
-                        color: Colors.amber,
-                        child: Text("allIn/Call"),
-                      ),
-                    )),
+                // Positioned(
+                //     top: 550,
+                //     right: 10,
+                //     child: GestureDetector(
+                //       onTap: _.cambiarVista,
+                //       child: Container(
+                //         padding: EdgeInsets.all(10),
+                //         color: Colors.amber,
+                //         child: Text("Cambiar Vista"),
+                //       ),
+                //     )),
+                // Positioned(
+                //     top: 590,
+                //     right: 10,
+                //     child: GestureDetector(
+                //       onTap: _.cambiarCheckFold,
+                //       child: Container(
+                //         padding: EdgeInsets.all(10),
+                //         color: Colors.amber,
+                //         child: Text("check/fold"),
+                //       ),
+                //     )),
+                // Positioned(
+                //     top: 590,
+                //     right: 100,
+                //     child: GestureDetector(
+                //       onTap: _.cambiarAllInCall,
+                //       child: Container(
+                //         padding: EdgeInsets.all(10),
+                //         color: Colors.amber,
+                //         child: Text("allIn/Call"),
+                //       ),
+                //     )),
               ],
             )));
   }
 }
 
-class SillaDerecha extends StatelessWidget {
-  double topX1;
-  double topX2;
-  double rightX1;
-  double rightX2;
-  Jugador jugador;
+class PlayerSeat extends StatelessWidget {
+  final double topX1;
+  final double topX2;
+  final double topX3; //
+  final double? leftX1;
+  final double? leftX2;
+  final double? leftX3; //
+  final double? rightX1;
+  final double? rightX2;
+  final double? rightX3; //posicion de las fichas y apuestas
+  final double rotacion;
+  final Jugador jugador;
+  final bool isRightAligned;
 
-  SillaDerecha({
+  PlayerSeat({
     required this.topX1,
     required this.topX2,
-    required this.rightX1,
-    required this.rightX2,
+    required this.topX3,
+    this.leftX1,
+    this.leftX2,
+    this.leftX3,
+    this.rightX1,
+    this.rightX2,
+    this.rightX3,
+    required this.rotacion,
     required this.jugador,
+    this.isRightAligned = false,
     super.key,
   });
 
@@ -1818,7 +1992,9 @@ class SillaDerecha extends StatelessWidget {
     return GetBuilder<HomeVerticalController>(
         builder: (_) => Positioned(
               top: _.mostrarCartas ? topX1 : topX2,
-              right: _.mostrarCartas ? rightX1 : rightX2,
+              left: isRightAligned ? null : (_.mostrarCartas ? leftX1 : leftX2),
+              right:
+                  isRightAligned ? (_.mostrarCartas ? rightX1 : rightX2) : null,
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
@@ -1856,11 +2032,28 @@ class SillaDerecha extends StatelessWidget {
                                     color: Colors.white)),
                           ),
                         ),
-                        Text(
-                          jugador.detalle!.first.posicionJugadorEnSilla
-                              .toString(),
-                          style: TextStyle(color: Colors.white),
-                        )
+                        //container with a chip icon to the left and the users bet to the right
+                        Container(
+                          height: 30,
+                          width: 200,
+                          padding: EdgeInsets.symmetric(horizontal: 5),
+                          decoration: BoxDecoration(
+                              color: Color.fromARGB(255, 134, 134, 134),
+                              borderRadius:
+                                  BorderRadius.all(Radius.circular(10))),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Image.asset("assets/images/ficha_2.png",
+                                  width: 15),
+                              Text(jugador.detalle!.first.apuesta.toString(),
+                                  style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white)),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -1881,118 +2074,20 @@ class SillaDerecha extends StatelessWidget {
                   if (jugador.detalle!.first.isBigBlind > 0)
                     RolMano(
                       texto: "BB",
-                      rightx1: rightX1,
+                      lefX1: isRightAligned ? null : leftX1,
+                      rightx1: isRightAligned ? rightX1 : null,
                     ),
                   if (jugador.detalle!.first.isSmallBlind > 0)
                     RolMano(
                       texto: "SB",
-                      rightx1: rightX1,
+                      lefX1: isRightAligned ? null : leftX1,
+                      rightx1: isRightAligned ? rightX1 : null,
                     ),
                   if (jugador.detalle!.first.isDealer > 0)
                     RolMano(
                       texto: "D",
-                      rightx1: rightX1,
-                    ),
-                ],
-              ),
-            ));
-  }
-}
-
-class _Silla extends StatelessWidget {
-  double topX1;
-  double topX2;
-  double lefX1;
-  double lefX2;
-  Jugador jugador;
-  _Silla({
-    required this.topX1,
-    required this.topX2,
-    required this.lefX1,
-    required this.lefX2,
-    required this.jugador,
-    super.key,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GetBuilder<HomeVerticalController>(
-        builder: (_) => Positioned(
-              top: _.mostrarCartas ? topX1 : topX2,
-              left: _.mostrarCartas ? lefX1 : lefX2,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    width: 70,
-                    child: Column(
-                      children: [
-                        Container(
-                          height: 25,
-                          decoration: BoxDecoration(
-                              color: _.colorSuperior,
-                              borderRadius: BorderRadius.only(
-                                  topRight: Radius.circular(10))),
-                          child: Center(
-                            child: Text(
-                              "    ${jugador.username}",
-                              textAlign: TextAlign.right,
-                              style: TextStyle(
-                                  fontSize: 10, fontWeight: FontWeight.bold),
-                            ),
-                          ),
-                        ),
-                        Container(
-                          height: 25,
-                          decoration: BoxDecoration(
-                              color: _.colorInferior,
-                              borderRadius: BorderRadius.only(
-                                  bottomRight: Radius.circular(10))),
-                          child: Center(
-                            child: Text("    ${jugador.saldo}",
-                                textAlign: TextAlign.right,
-                                style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white)),
-                          ),
-                        ),
-                        Text(
-                          jugador.detalle!.first.posicionJugadorEnSilla
-                              .toString(),
-                          style: TextStyle(color: Colors.white),
-                        )
-                      ],
-                    ),
-                  ),
-                  Positioned(
-                    left: -30,
-                    child: Container(
-                      width: 50,
-                      height: 50,
-                      decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(50),
-                          image: DecorationImage(
-                              image:
-                                  NetworkImage(uri + jugador.profilePhotoPath),
-                              fit: BoxFit.cover),
-                          border: Border.all(color: _.colorBorde, width: 2)),
-                    ),
-                  ),
-                  if (jugador.detalle!.first.isBigBlind > 0)
-                    RolMano(
-                      texto: "BB",
-                      lefX1: lefX1,
-                    ),
-                  if (jugador.detalle!.first.isSmallBlind > 0)
-                    RolMano(
-                      texto: "SB",
-                      lefX1: lefX1,
-                    ),
-                  if (jugador.detalle!.first.isDealer > 0)
-                    RolMano(
-                      texto: "D",
-                      lefX1: lefX1,
+                      lefX1: isRightAligned ? null : leftX1,
+                      rightx1: isRightAligned ? rightX1 : null,
                     ),
                 ],
               ),
@@ -2056,12 +2151,18 @@ class RolMano extends StatelessWidget {
           color: Colors.white,
           borderRadius: BorderRadius.circular(100),
         ),
-        child: Center(
-            child: Text(
-          texto,
-          style: TextStyle(
-              color: Colors.black, fontSize: 12, fontWeight: FontWeight.bold),
-        )),
+        child: Row(
+          children: [
+            Center(
+                child: Text(
+              texto,
+              style: TextStyle(
+                  color: Colors.black,
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold),
+            )),
+          ],
+        ),
       ),
     );
   }
@@ -2123,132 +2224,227 @@ class CuadroVerde extends StatelessWidget {
                               top: 80,
                               child: Column(
                                 children: [
-                                  Container(
-                                    child: const Text(
-                                      "FOLD",
-                                      style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.bold),
-                                      textAlign: TextAlign.center,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xffd42d16),
-                                      gradient: const LinearGradient(
-                                        begin: Alignment.topCenter,
-                                        end: Alignment.bottomCenter,
-                                        colors: [
-                                          Color(0xffd42d16),
-                                          Color(0xff6e170b),
-                                        ],
-                                      ),
-                                      borderRadius: BorderRadius.circular(40),
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 10,
-                                    ),
-                                    width: 150,
-                                  ),
-                                  const SizedBox(
-                                    height: 10,
-                                  ),
-                                  Container(
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xff4dd61d),
-                                      gradient: const LinearGradient(
-                                        begin: Alignment.topCenter,
-                                        end: Alignment.bottomCenter,
-                                        colors: [
-                                          Color(0xff4dd61d),
-                                          Color(0xff2c8a0f),
-                                        ],
-                                      ),
-                                      borderRadius: BorderRadius.circular(40),
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                        vertical: 10),
-                                    width: 150,
-                                    child: const Text("CHECK",
+                                  GestureDetector(
+                                    onTap: () {
+                                      _.fold();
+                                    },
+                                    child: Container(
+                                      child: const Text(
+                                        "FOLD",
                                         style: TextStyle(
                                             color: Colors.white,
                                             fontSize: 18,
                                             fontWeight: FontWeight.bold),
-                                        textAlign: TextAlign.center),
-                                  ),
-                                  const SizedBox(
-                                    height: 10,
-                                  ),
-                                  Container(
+                                        textAlign: TextAlign.center,
+                                      ),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xff4dd61d),
+                                        color: const Color(0xffd42d16),
                                         gradient: const LinearGradient(
                                           begin: Alignment.topCenter,
                                           end: Alignment.bottomCenter,
                                           colors: [
-                                            Color(0xff4dd61d),
-                                            Color(0xff2c8a0f),
+                                            Color(0xffd42d16),
+                                            Color(0xff6e170b),
                                           ],
                                         ),
                                         borderRadius: BorderRadius.circular(40),
                                       ),
                                       padding: const EdgeInsets.symmetric(
-                                          vertical: 5),
+                                        vertical: 10,
+                                      ),
                                       width: 150,
-                                      child: Column(
-                                        children: [
-                                          const Text("CALL",
-                                              style: TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 15,
-                                                  fontWeight: FontWeight.bold,
-                                                  height: 1.1),
-                                              textAlign: TextAlign.center),
-                                          const Text("\$ 1400",
-                                              style: TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 18,
-                                                  fontWeight: FontWeight.bold,
-                                                  height: 1.1),
-                                              textAlign: TextAlign.center),
-                                        ],
-                                      )),
+                                    ),
+                                  ),
                                   const SizedBox(
                                     height: 10,
                                   ),
-                                  Container(
+                                  GestureDetector(
+                                    onTap: () {
+                                      _.mostrarMensaje(
+                                          "Apuesta realizada correctamente",
+                                          _.check);
+                                    },
+                                    child: Container(
                                       decoration: BoxDecoration(
                                         color: const Color(0xff4dd61d),
-                                        gradient: const LinearGradient(
-                                          begin: Alignment.topCenter,
-                                          end: Alignment.bottomCenter,
-                                          colors: [
-                                            Color(0xffF6B630),
-                                            Color(0xffBE8817),
-                                          ],
-                                        ),
+                                        gradient: (int.parse(
+                                                        _.CalcularApuestaTotal(_
+                                                            .pusherController
+                                                            .jugadorLocal
+                                                            ?.value
+                                                            .detalle!
+                                                            .first
+                                                            .apuesta)) ==
+                                                    _.apuestaMayor &&
+                                                _.pusherController
+                                                        .jugadorLocal !=
+                                                    null &&
+                                                _.pusherController.jugadorLocal!
+                                                        .value.detalle !=
+                                                    null &&
+                                                _
+                                                        .pusherController
+                                                        .jugadorLocal!
+                                                        .value
+                                                        .detalle!
+                                                        .first
+                                                        .es_turno ==
+                                                    "1")
+                                            ? LinearGradient(
+                                                begin: Alignment.topCenter,
+                                                end: Alignment.bottomCenter,
+                                                colors: [
+                                                  Color(0xff4dd61d),
+                                                  Color(0xff2c8a0f),
+                                                ],
+                                              )
+                                            : LinearGradient(
+                                                begin: Alignment.topCenter,
+                                                end: Alignment.bottomCenter,
+                                                colors: [
+                                                  Colors.grey,
+                                                  const Color.fromARGB(
+                                                      255, 68, 68, 68),
+                                                ],
+                                              ),
                                         borderRadius: BorderRadius.circular(40),
                                       ),
                                       padding: const EdgeInsets.symmetric(
-                                          vertical: 5),
+                                          vertical: 10),
                                       width: 150,
-                                      child: Column(
-                                        children: [
-                                          const Text("ALL IN",
-                                              style: TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 15,
-                                                  fontWeight: FontWeight.bold,
-                                                  height: 1.1),
-                                              textAlign: TextAlign.center),
-                                          const Text("\$ 10 000",
-                                              style: TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 18,
-                                                  fontWeight: FontWeight.bold,
-                                                  height: 1.1),
-                                              textAlign: TextAlign.center),
-                                        ],
-                                      )),
+                                      child: const Text("CHECK",
+                                          style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 18,
+                                              fontWeight: FontWeight.bold),
+                                          textAlign: TextAlign.center),
+                                    ),
+                                  ),
+                                  const SizedBox(
+                                    height: 10,
+                                  ),
+                                  GestureDetector(
+                                    onTap: () {
+                                      _.mostrarMensaje(
+                                          "Apuesta realizada correctamente",
+                                          _.call);
+                                    },
+                                    child: Container(
+                                        decoration: BoxDecoration(
+                                          gradient: (_.apuestaMayor >
+                                                      (int.parse(
+                                                          _.CalcularApuestaTotal(_
+                                                              .pusherController
+                                                              .jugadorLocal
+                                                              ?.value
+                                                              .detalle!
+                                                              .first
+                                                              .apuesta))) &&
+                                                  _.pusherController
+                                                          .jugadorLocal !=
+                                                      null &&
+                                                  _
+                                                          .pusherController
+                                                          .jugadorLocal!
+                                                          .value
+                                                          .detalle !=
+                                                      null &&
+                                                  _
+                                                          .pusherController
+                                                          .jugadorLocal!
+                                                          .value
+                                                          .detalle!
+                                                          .first
+                                                          .es_turno ==
+                                                      "1")
+                                              ? LinearGradient(
+                                                  begin: Alignment.topCenter,
+                                                  end: Alignment.bottomCenter,
+                                                  colors: [
+                                                    Color(0xff4dd61d),
+                                                    Color(0xff2c8a0f),
+                                                  ],
+                                                )
+                                              : LinearGradient(
+                                                  begin: Alignment.topCenter,
+                                                  end: Alignment.bottomCenter,
+                                                  colors: [
+                                                    Colors.grey,
+                                                    const Color.fromARGB(
+                                                        255, 68, 68, 68),
+                                                  ],
+                                                ),
+                                          borderRadius:
+                                              BorderRadius.circular(40),
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                            vertical: 5),
+                                        width: 150,
+                                        child: Column(
+                                          children: [
+                                            const Text("CALL",
+                                                style: TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 15,
+                                                    fontWeight: FontWeight.bold,
+                                                    height: 1.1),
+                                                textAlign: TextAlign.center),
+                                            Text(
+                                                "\$ ${_.apuestaMayor.toString()}",
+                                                style: TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 18,
+                                                    fontWeight: FontWeight.bold,
+                                                    height: 1.1),
+                                                textAlign: TextAlign.center),
+                                          ],
+                                        )),
+                                  ),
+                                  const SizedBox(
+                                    height: 10,
+                                  ),
+                                  GestureDetector(
+                                    onTap: () {
+                                      _.mostrarMensaje(
+                                          "Apuesta realizada correctamente",
+                                          _.allIn);
+                                    },
+                                    child: Container(
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xff4dd61d),
+                                          gradient: const LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [
+                                              Color(0xffF6B630),
+                                              Color(0xffBE8817),
+                                            ],
+                                          ),
+                                          borderRadius:
+                                              BorderRadius.circular(40),
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                            vertical: 5),
+                                        width: 150,
+                                        child: Column(
+                                          children: [
+                                            const Text("ALL IN",
+                                                style: TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 15,
+                                                    fontWeight: FontWeight.bold,
+                                                    height: 1.1),
+                                                textAlign: TextAlign.center),
+                                            Text("\$ ${_.totalFichas}",
+                                                style: TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 18,
+                                                    fontWeight: FontWeight.bold,
+                                                    height: 1.1),
+                                                textAlign: TextAlign.center),
+                                          ],
+                                        )),
+                                  ),
                                 ],
                               ),
                             ),

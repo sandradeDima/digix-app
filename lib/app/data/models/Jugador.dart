@@ -61,6 +61,7 @@ class Detalle {
   final String posicionJugadorEnSilla;
   final String apuesta;
   final List<Carta>? cartas;
+  final String es_turno;
 
   Detalle({
     required this.id,
@@ -72,6 +73,7 @@ class Detalle {
     required this.montoApuesta,
     required this.posicionJugadorEnSilla,
     required this.apuesta,
+    required this.es_turno,
     this.cartas,
   });
 
@@ -92,6 +94,7 @@ class Detalle {
         cartas: (json["cartas"] != null)
             ? List<Carta>.from(json["cartas"].map((x) => Carta.fromMap(x)))
             : null,
+        es_turno: json["es_turno"],
       );
 
   Map<String, dynamic> toMap() => {
@@ -107,5 +110,6 @@ class Detalle {
         "cartas": (cartas != null)
             ? List<Carta>.from(cartas!.map((x) => x.toMap()))
             : null,
+        "es_turno": es_turno,
       };
 }

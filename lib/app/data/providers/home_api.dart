@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:com.dima.digixpoker/app/data/models/RequestApuesta.dart';
 import 'package:com.dima.digixpoker/app/data/models/RequestLogin.dart';
 import 'package:com.dima.digixpoker/app/data/models/RequestVincularDispositivo.dart';
 import 'package:device_info_plus/device_info_plus.dart';
@@ -16,6 +17,12 @@ class HomeAPI {
   Future<RequestLogin> iniciarSesion(String userName, String password) async {
     DeviceInfoPlugin deviceInfo = DeviceInfoPlugin();
     AndroidDeviceInfo androidInfo = await deviceInfo.androidInfo;
+    print("este es el id del dispositivo");
+    print(androidInfo.id);
+    print("usuario");
+    print(userName);
+    print("password");
+    print(password);
     final Response response = await _dio.post('/login', data: {
       "usuario": userName,
       "password": password,
@@ -58,16 +65,60 @@ class HomeAPI {
       final Response response =
           await _dio.post('/get_info_mesa', data: {"codigo_mesa": codigoMesa});
 
-      print("este es el log directo del consumo del endpoint de la mesa");
-      print(response);
+      // print("este es el log directo del consumo del endpoint de la mesa");
+      // print(response);
       return RequestInfoMesa.fromJson(response.data);
     } on DioException catch (e) {
       print("este es el print del  error");
-      print(e.response!.data);
+      print(e);
     }
   }
 
   Future<String> getCodigoMesa() async {
     return await _storage.read(key: "codigoMesa") ?? "no-mesa";
+  }
+
+  Future<Requestapuesta> apostar(
+      valor_ficha, partida_id, ronda_id, accionJugador) async {
+    try {
+      String? token = await _storage.read(key: "token");
+      var tokenf = json.decode(token!);
+      _dio.options.headers = {
+        'Accept': 'application/json',
+        'Authorization': 'Bearer $tokenf',
+      };
+      final Response response =
+          await _dio.post('/guardar_apuestas_jugador', data: {
+        "valor_ficha": valor_ficha,
+        "partida_id": partida_id,
+        // "ronda_id": ronda_id,
+        "accion_jugador": accionJugador,
+      });
+      print("este es el log de la apuesta");
+      print(response);
+      return Requestapuesta.fromJson(response.toString());
+    } on DioException catch (e) {
+      print(
+          "Entra al catch DIO /////////////////////////////////////////////////////////");
+      print("este es el print del  error");
+      print(e);
+      Requestapuesta requestapuesta = Requestapuesta(
+        status: "error",
+        code: 500,
+        message: "Error al apostar",
+      );
+      return requestapuesta;
+    } catch (e) {
+      print(
+          "Entra al catch/////////////////////////////////////////////////////////");
+      print("este es el print del  error");
+      print(e);
+      Requestapuesta requestapuesta = Requestapuesta(
+        status: "error",
+        code: 500,
+        message: "Error al apostar",
+      );
+      return requestapuesta;
+    }
   }
 }
