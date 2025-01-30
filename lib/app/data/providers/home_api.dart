@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:com.dima.digixpoker/app/data/models/RequestApuesta.dart';
 import 'package:com.dima.digixpoker/app/data/models/RequestLogin.dart';
+import 'package:com.dima.digixpoker/app/data/models/RequestLogout.dart';
 import 'package:com.dima.digixpoker/app/data/models/RequestVincularDispositivo.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:dio/dio.dart';
@@ -17,19 +18,13 @@ class HomeAPI {
   Future<RequestLogin> iniciarSesion(String userName, String password) async {
     DeviceInfoPlugin deviceInfo = DeviceInfoPlugin();
     AndroidDeviceInfo androidInfo = await deviceInfo.androidInfo;
-    print("este es el id del dispositivo");
-    print(androidInfo.id);
-    print("usuario");
-    print(userName);
-    print("password");
-    print(password);
+
     final Response response = await _dio.post('/login', data: {
       "usuario": userName,
       "password": password,
       "codigo_dispositivo": androidInfo.id,
     });
-    print("aqui el log del login//////////////////////////////////////");
-    print(response);
+
     return RequestLogin.fromJson(response.data);
   }
 
@@ -94,14 +89,9 @@ class HomeAPI {
         // "ronda_id": ronda_id,
         "accion_jugador": accionJugador,
       });
-      print("este es el log de la apuesta");
-      print(response);
+
       return Requestapuesta.fromJson(response.toString());
     } on DioException catch (e) {
-      print(
-          "Entra al catch DIO /////////////////////////////////////////////////////////");
-      print("este es el print del  error");
-      print(e);
       Requestapuesta requestapuesta = Requestapuesta(
         status: "error",
         code: 500,
@@ -109,14 +99,51 @@ class HomeAPI {
       );
       return requestapuesta;
     } catch (e) {
-      print(
-          "Entra al catch/////////////////////////////////////////////////////////");
-      print("este es el print del  error");
-      print(e);
       Requestapuesta requestapuesta = Requestapuesta(
         status: "error",
         code: 500,
         message: "Error al apostar",
+      );
+      return requestapuesta;
+    }
+  }
+
+  Future<Requestlogout> logout() async {
+    try {
+      String? token = await _storage.read(key: "token");
+      var tokenf = json.decode(token!);
+      _dio.options.headers = {
+        'Accept': 'application/json',
+        'Authorization': 'Bearer $tokenf',
+      };
+      print("Entra a la funcion de logout");
+      final Response response = await _dio.post('/logout');
+      print("este es el response del logout");
+      print(response);
+      try {
+        return Requestlogout.fromJson(response.toString());
+      } catch (e) {
+        print("este es el error del logout");
+        print(e);
+        Requestlogout requestapuesta = Requestlogout(
+          status: "error",
+          code: 500,
+          message: "Error al cerrar sesion",
+        );
+        return requestapuesta;
+      }
+    } on DioException catch (e) {
+      Requestlogout requestapuesta = Requestlogout(
+        status: "error",
+        code: 500,
+        message: "Error al cerrar sesion",
+      );
+      return requestapuesta;
+    } catch (e) {
+      Requestlogout requestapuesta = Requestlogout(
+        status: "error",
+        code: 500,
+        message: "Error al cerrar sesion",
       );
       return requestapuesta;
     }

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:pusher_channels_flutter/pusher_channels_flutter.dart';
 
-const baseUrl = "http://192.168.5.95:8000/api/auth";
-const urlPath = "http://192.168.5.95:8000/api/auth";
-const uri = "http://192.168.5.95:8000";
+const baseUrl = "https://digixpoker.dimadevelop.com/api/auth";
+const urlPath = "https://digixpoker.dimadevelop.com/api/auth";
+const uri = "https://digixpoker.dimadevelop.com";
 
 const PUSHER_APP_ID = "1923970";
 const PUSHER_APP_KEY = "1f2bdba5852366a98f93";

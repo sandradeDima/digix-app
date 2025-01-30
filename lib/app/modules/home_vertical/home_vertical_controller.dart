@@ -5,7 +5,9 @@ import 'package:com.dima.digixpoker/app/data/models/Jugador.dart';
 import 'package:com.dima.digixpoker/app/data/models/Partida.dart';
 import 'package:com.dima.digixpoker/app/data/models/RequestApuesta.dart';
 import 'package:com.dima.digixpoker/app/data/models/RequestInfoMesa.dart';
+import 'package:com.dima.digixpoker/app/data/models/RequestLogout.dart';
 import 'package:com.dima.digixpoker/app/data/repositories/home_repository.dart';
+import 'package:com.dima.digixpoker/app/routes/app_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_flip_card/controllers/flip_card_controllers.dart';
@@ -213,10 +215,79 @@ class HomeVerticalController extends GetxController {
   }
 
   logout() async {
-    await _storage.delete(key: "token");
-    await _storage.delete(key: "jugador");
+    Get.dialog(
+      AlertDialog(
+        title: const Text("Cerrar Sesión"),
+        content: const Text("¿Estás seguro de que deseas cerrar sesión?"),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Get.back();
+            },
+            child: const Text("Cancelar"),
+          ),
+          TextButton(
+            onPressed: () {
+              Get.back();
+              mostrarMensajeLogout();
+            },
+            child: const Text("Cerrar Sesión"),
+          ),
+        ],
+      ),
+    );
     //pusherController.pusher.disconnect();
-    Get.offAllNamed("/login");
+  }
+
+  mostrarMensajeLogout() async {
+    //call logout api show loading dialog and when its done go to login screen
+    Get.dialog(
+      AlertDialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+        content: Center(
+          child: Column(
+            children: [
+              Image.asset('assets/images/logo_blanco.png', width: 300),
+              const SizedBox(
+                height: 20,
+              ),
+              const CircularProgressIndicator(), // Loading spinner
+              const SizedBox(
+                height: 20,
+              ),
+              const Text(
+                "Cerrando sesión...",
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 22,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      ),
+      barrierDismissible: false,
+      barrierColor: Colors.black.withOpacity(0.8),
+    );
+    Requestlogout response = await repository.logout();
+    print("response: ${response}");
+    if (response.code == 200) {
+      //show snack bar
+      Get.back();
+      Get.snackbar('¡Cierre de Sesion Exitoso!', response.message,
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.green,
+          colorText: Colors.white);
+      //close dialog
+      //go to login screen
+      Get.offNamed(AppRoutes.VINCULAR_DISPOSITIVO);
+      //remove everything from secure storage
+      await _storage.deleteAll();
+    }
   }
 
   distribuirSaldoaFichas() {
@@ -759,7 +830,7 @@ class HomeVerticalController extends GetxController {
     return requestapuesta;
   }
 
-  MostrarMensajeGanador(String idGanador, bool esGanador) {
+  MostrarMensajeGanador(String idGanador, bool esGanador, Jugador jugador) {
     Get.dialog(
       AlertDialog(
         actions: [
@@ -782,8 +853,8 @@ class HomeVerticalController extends GetxController {
               ),
               Text(
                 esGanador
-                    ? "Has ganado la ronda, felicidades!!!"
-                    : "El ganador es el jugador con id: ${idGanador}",
+                    ? "Felicidades ${jugador.name}, has ganado la partida, tu saldo es de ${jugador.saldo}"
+                    : "El ganador es el jugador ${jugador.name}",
                 style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,

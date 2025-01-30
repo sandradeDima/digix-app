@@ -172,13 +172,14 @@ class PusherController extends GetxController {
       this.ronda_finalizada.value = false;
       update(["juego"]);
       Map<String, dynamic> response = json.decode(event.data);
-      String ganador = response["ganador"];
+      String ganador = response["ganador"].toString();
       print("este es el ganador de la ronda: $ganador");
-      if (jugadorLocal!.value.detalle!.first.id == ganador) {
-        Get.find<HomeVerticalController>().MostrarMensajeGanador(ganador, true);
+      if (jugadorLocal!.value.id == ganador) {
+        Get.find<HomeVerticalController>()
+            .MostrarMensajeGanador(ganador, true, jugadorLocal!.value);
       } else {
         Get.find<HomeVerticalController>()
-            .MostrarMensajeGanador(ganador, false);
+            .MostrarMensajeGanador(ganador, false, jugadorLocal!.value);
       }
     }
   }
