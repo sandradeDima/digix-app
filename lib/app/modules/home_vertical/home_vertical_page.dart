@@ -2032,28 +2032,52 @@ class PlayerSeat extends StatelessWidget {
                                     color: Colors.white)),
                           ),
                         ),
-                        //container with a chip icon to the left and the users bet to the right
-                        Container(
-                          height: 30,
-                          width: 200,
-                          padding: EdgeInsets.symmetric(horizontal: 5),
-                          decoration: BoxDecoration(
-                              color: Color.fromARGB(255, 134, 134, 134),
-                              borderRadius:
-                                  BorderRadius.all(Radius.circular(10))),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Image.asset("assets/images/ficha_2.png",
-                                  width: 15),
-                              Text(jugador.detalle!.first.apuesta.toString(),
-                                  style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.white)),
-                            ],
-                          ),
-                        ),
+                        jugador.detalle!.first.es_turno == "1"
+                            ? Container(
+                                height: 30,
+                                width: 200,
+                                decoration: BoxDecoration(
+                                  color: Color.fromARGB(255, 134, 134, 134),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Center(
+                                  child: SizedBox(
+                                    height: 20,
+                                    width: 20,
+                                    child: CircularProgressIndicator(
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                          Colors.white),
+                                      strokeWidth: 2.0,
+                                    ),
+                                  ),
+                                ),
+                              )
+                            :
+                            //container with a chip icon to the left and the users bet to the right
+                            Container(
+                                height: 30,
+                                width: 200,
+                                padding: EdgeInsets.symmetric(horizontal: 5),
+                                decoration: BoxDecoration(
+                                    color: Color.fromARGB(255, 134, 134, 134),
+                                    borderRadius:
+                                        BorderRadius.all(Radius.circular(10))),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Image.asset("assets/images/ficha_2.png",
+                                        width: 15),
+                                    Text(
+                                        jugador.detalle!.first.apuesta
+                                            .toString(),
+                                        style: TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.white)),
+                                  ],
+                                ),
+                              ),
                       ],
                     ),
                   ),
@@ -2260,9 +2284,31 @@ class CuadroVerde extends StatelessWidget {
                                   ),
                                   GestureDetector(
                                     onTap: () {
-                                      _.mostrarMensaje(
-                                          "Apuesta realizada correctamente",
-                                          _.check);
+                                      (int.parse(_.CalcularApuestaTotal(_
+                                                      .pusherController
+                                                      .jugadorLocal
+                                                      ?.value
+                                                      .detalle!
+                                                      .first
+                                                      .apuesta)) ==
+                                                  _.apuestaMayor &&
+                                              _.pusherController.jugadorLocal !=
+                                                  null &&
+                                              _.pusherController.jugadorLocal!
+                                                      .value.detalle !=
+                                                  null &&
+                                              _
+                                                      .pusherController
+                                                      .jugadorLocal!
+                                                      .value
+                                                      .detalle!
+                                                      .first
+                                                      .es_turno ==
+                                                  "1")
+                                          ? _.mostrarMensaje(
+                                              "Apuesta realizada correctamente",
+                                              _.check)
+                                          : null;
                                     },
                                     child: Container(
                                       decoration: BoxDecoration(
@@ -2325,9 +2371,32 @@ class CuadroVerde extends StatelessWidget {
                                   ),
                                   GestureDetector(
                                     onTap: () {
-                                      _.mostrarMensaje(
-                                          "Apuesta realizada correctamente",
-                                          _.call);
+                                      (_.apuestaMayor >
+                                                  (int.parse(
+                                                      _.CalcularApuestaTotal(_
+                                                          .pusherController
+                                                          .jugadorLocal
+                                                          ?.value
+                                                          .detalle!
+                                                          .first
+                                                          .apuesta))) &&
+                                              _.pusherController.jugadorLocal !=
+                                                  null &&
+                                              _.pusherController.jugadorLocal!
+                                                      .value.detalle !=
+                                                  null &&
+                                              _
+                                                      .pusherController
+                                                      .jugadorLocal!
+                                                      .value
+                                                      .detalle!
+                                                      .first
+                                                      .es_turno ==
+                                                  "1")
+                                          ? _.mostrarMensaje(
+                                              "Apuesta realizada correctamente",
+                                              _.call)
+                                          : null;
                                     },
                                     child: Container(
                                         decoration: BoxDecoration(

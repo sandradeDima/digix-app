@@ -62,6 +62,7 @@ class Detalle {
   final String apuesta;
   final List<Carta>? cartas;
   final String es_turno;
+  final int? time_banks_restantes;
 
   Detalle({
     required this.id,
@@ -75,6 +76,7 @@ class Detalle {
     required this.apuesta,
     required this.es_turno,
     this.cartas,
+    this.time_banks_restantes,
   });
 
   factory Detalle.fromJson(String str) => Detalle.fromMap(json.decode(str));
@@ -95,6 +97,9 @@ class Detalle {
             ? List<Carta>.from(json["cartas"].map((x) => Carta.fromMap(x)))
             : null,
         es_turno: json["es_turno"],
+        time_banks_restantes: (json["time_banks_restantes"] != null)
+            ? json["time_banks_restantes"]
+            : 0,
       );
 
   Map<String, dynamic> toMap() => {
@@ -111,5 +116,6 @@ class Detalle {
             ? List<Carta>.from(cartas!.map((x) => x.toMap()))
             : null,
         "es_turno": es_turno,
+        "time_banks_restantes": time_banks_restantes,
       };
 }

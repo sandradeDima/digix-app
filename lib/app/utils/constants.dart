@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:pusher_channels_flutter/pusher_channels_flutter.dart';
 
+// const baseUrl = "https://digixpoker.dimadevelop.com/api/auth";
+// const urlPath = "https://digixpoker.dimadevelop.com/api/auth";
+// const uri = "https://digixpoker.dimadevelop.com";
+
 const baseUrl = "https://digixpoker.dimadevelop.com/api/auth";
 const urlPath = "https://digixpoker.dimadevelop.com/api/auth";
 const uri = "https://digixpoker.dimadevelop.com";

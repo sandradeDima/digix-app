@@ -73,19 +73,20 @@ class PusherController extends GetxController {
         Get.find<HomeVerticalController>()
             .initializeTiempoTurno(partida.tiempoTurno);
       }
-      if (Get.find<HomeVerticalController>().timeBanksRestantes == null) {
-        Get.find<HomeVerticalController>().timeBanksRestantes =
-            partida.timeBank;
-      }
 
       Get.find<HomeVerticalController>().montoBote = partida.montoTotalBote;
       //actualizando el listado de jugadores
       jugadores = List<Jugador>.from(
           response["jugadores"].map((x) => Jugador.fromMap(x)));
+
       await Get.find<HomeVerticalController>().determinarTotales();
       await obtenerApuestaMayor();
       await asignarJugadores();
       jugadorLocal!.refresh();
+      if (jugadorLocal!.value.detalle!.first.time_banks_restantes != null) {
+        Get.find<HomeVerticalController>().timeBanksRestantes =
+            jugadorLocal!.value.detalle!.first.time_banks_restantes ?? 0;
+      }
 
       if (jugadorLocal!.value.detalle!.first.cartas!.isNotEmpty) {
         datosOk.value = true;

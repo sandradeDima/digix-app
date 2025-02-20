@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:com.dima.digixpoker/app/data/models/RequestApuesta.dart';
+import 'package:com.dima.digixpoker/app/data/models/RequestGenerico.dart';
 import 'package:com.dima.digixpoker/app/data/models/RequestLogin.dart';
 import 'package:com.dima.digixpoker/app/data/models/RequestLogout.dart';
 import 'package:com.dima.digixpoker/app/data/models/RequestVincularDispositivo.dart';
@@ -18,14 +20,18 @@ class HomeAPI {
   Future<RequestLogin> iniciarSesion(String userName, String password) async {
     DeviceInfoPlugin deviceInfo = DeviceInfoPlugin();
     AndroidDeviceInfo androidInfo = await deviceInfo.androidInfo;
-
-    final Response response = await _dio.post('/login', data: {
-      "usuario": userName,
-      "password": password,
-      "codigo_dispositivo": androidInfo.id,
-    });
-
-    return RequestLogin.fromJson(response.data);
+    try {
+      final Response response = await _dio.post('/login', data: {
+        "usuario": userName,
+        "password": password,
+        "codigo_dispositivo": androidInfo.id,
+      });
+      print(response.data);
+      return RequestLogin.fromJson(response.data);
+    } on DioException catch (e) {
+      print("------------------------- ${e}");
+      return RequestLogin.fromJson(e.toString());
+    }
   }
 
   Future<RequestVincularDispositivo?> vincularDispositivo(String codigo) async {
@@ -43,7 +49,7 @@ class HomeAPI {
       });
       return RequestVincularDispositivo.fromJson(response.data);
     } on DioException catch (e) {
-      print(e.response!.data);
+      print(e);
     }
   }
 
@@ -105,6 +111,29 @@ class HomeAPI {
         message: "Error al apostar",
       );
       return requestapuesta;
+    }
+  }
+
+  Future<RequestGenerico> usarTimeBank(String partida_id) async {
+    try {
+      String? token = await _storage.read(key: 'token');
+      var tokenf = json.decode(token!);
+      _dio.options.headers = {
+        'Accept': 'application/json',
+        'Authorization': 'Bearer $tokenf',
+      };
+      final Response response = await _dio.post('/usar_time_bank', data: {
+        'partida_id': partida_id,
+      });
+      return RequestGenerico.fromJson(response.toString());
+    } catch (e) {
+      print(e);
+      RequestGenerico requestGenerico = RequestGenerico(
+        status: 'error',
+        code: 500,
+        message: 'Error al usar time bank',
+      );
+      return requestGenerico;
     }
   }
 

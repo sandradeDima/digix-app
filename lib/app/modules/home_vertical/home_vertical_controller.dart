@@ -4,6 +4,7 @@ import 'dart:ffi';
 import 'package:com.dima.digixpoker/app/data/models/Jugador.dart';
 import 'package:com.dima.digixpoker/app/data/models/Partida.dart';
 import 'package:com.dima.digixpoker/app/data/models/RequestApuesta.dart';
+import 'package:com.dima.digixpoker/app/data/models/RequestGenerico.dart';
 import 'package:com.dima.digixpoker/app/data/models/RequestInfoMesa.dart';
 import 'package:com.dima.digixpoker/app/data/models/RequestLogout.dart';
 import 'package:com.dima.digixpoker/app/data/repositories/home_repository.dart';
@@ -151,9 +152,14 @@ class HomeVerticalController extends GetxController {
       if (tiempoRestante.value > 0) {
         tiempoRestante.value -= 0.1; // Decrease time
       } else {
+        // if (totalApuesta < apuestaMayor) {
+        //   mostrarMensaje("Se ha retirado por inactividad", fold);
+        // } else {
+        //   mostrarMensaje("Ha pasado su turno", check);
+        // }
         timer.cancel(); // Stop the timer
-        //tiempoRestante.value = tiempoTurno!; // Reset the timer automatically
-        update(["mesaGeneral"]); // Force a UI update (if needed)
+
+        //update(["mesaGeneral"]); // Force a UI update (if needed)
       }
     });
   }
@@ -174,13 +180,58 @@ class HomeVerticalController extends GetxController {
     update(["juego"]); // Update the UI to reflect the new tiempoTurno
   }
 
-  tapTimeBank() {
-    print("apretamos time bank");
+  tapTimeBank() async {
     if (timeBanksRestantes! > 0) {
       tiempoRestante.value = tiempoTurno!;
-      timeBanksRestantes = timeBanksRestantes! - 1;
-      initializeTiempoTurno("20.0");
-      update(["juego"]);
+      //show loading alert dialog
+      Get.dialog(
+        AlertDialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+          content: Center(
+            child: Column(
+              children: [
+                Image.asset('assets/images/logo_blanco.png', width: 300),
+                const SizedBox(
+                  height: 20,
+                ),
+                const CircularProgressIndicator(), // Loading spinner
+                const SizedBox(
+                  height: 20,
+                ),
+                const Text(
+                  "Usando Time Bank...",
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 22,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+        ),
+        barrierDismissible: false,
+        barrierColor: Colors.black.withOpacity(0.8),
+      );
+      //call api
+      RequestGenerico request =
+          await repository.usarTimeBank(partida!.id.toString());
+      if (request.status == "success") {
+        initializeTiempoTurno("20.0");
+        await getInfoMesa();
+        Get.back();
+        update(["juego"]);
+      } else {
+        Get.back();
+        Get.snackbar("Error", request.message,
+            snackPosition: SnackPosition.BOTTOM,
+            backgroundColor: Colors.red,
+            colorText: Colors.white);
+      }
     }
   }
 
@@ -452,6 +503,16 @@ class HomeVerticalController extends GetxController {
       topApuesta = 440;
       update(["apuesta"]);
     } else {
+      if (pusherController.jugadorLocal!.value.detalle!.first.es_turno != "1") {
+        Get.snackbar("Por Favor Espera Tu Turno",
+            "Para apostar por favor espera tu turno",
+            snackPosition: SnackPosition.BOTTOM,
+            backgroundColor: Colors.red,
+            colorText: Colors.white);
+        topApuesta = 440;
+        update(["apuesta"]);
+        return;
+      }
       mostrarMensaje("Apuesta Ejecutada", raise);
       topApuesta = 440;
       update(["apuesta"]);
@@ -784,6 +845,7 @@ class HomeVerticalController extends GetxController {
     String accion_jugador = "igualar";
     Requestapuesta requestapuesta = await repository.apostar(
         valor_ficha, PartidaId, RondaId, accion_jugador);
+    getInfoMesa();
     return requestapuesta;
   }
 
@@ -796,6 +858,8 @@ class HomeVerticalController extends GetxController {
     String accion_jugador = "retirarse";
     Requestapuesta requestapuesta = await repository.apostar(
         valor_ficha, PartidaId, RondaId, accion_jugador);
+    getInfoMesa();
+
     return requestapuesta;
   }
 
@@ -809,6 +873,8 @@ class HomeVerticalController extends GetxController {
     String accion_jugador = "pasar";
     Requestapuesta requestapuesta = await repository.apostar(
         valor_ficha, PartidaId, RondaId, accion_jugador);
+    getInfoMesa();
+
     return requestapuesta;
   }
 
@@ -819,13 +885,9 @@ class HomeVerticalController extends GetxController {
     String RondaId = ronda!;
     String valor_ficha = (totalApuesta).toString();
     String accion_jugador = "subir";
-    print("valor_ficha: ${valor_ficha}");
-    print("PartidaId: ${partida!.id}");
-    print("RondaId: ${ronda}");
-    print("accion_jugador: ${accion_jugador}");
-
     Requestapuesta requestapuesta = await repository.apostar(
         valor_ficha, PartidaId, RondaId, accion_jugador);
+    getInfoMesa();
     print("requestapuesta: ${requestapuesta}");
     return requestapuesta;
   }

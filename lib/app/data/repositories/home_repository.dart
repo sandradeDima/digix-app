@@ -1,4 +1,5 @@
 import 'package:com.dima.digixpoker/app/data/models/RequestApuesta.dart';
+import 'package:com.dima.digixpoker/app/data/models/RequestGenerico.dart';
 import 'package:com.dima.digixpoker/app/data/models/RequestIgualarApuesta.dart';
 import 'package:com.dima.digixpoker/app/data/models/RequestLogin.dart';
 import 'package:com.dima.digixpoker/app/data/models/RequestLogout.dart';
@@ -24,4 +25,6 @@ class HomeRepository {
           String ronda_id, String accion_jugador) =>
       _api.apostar(valorFicha, partida_id, ronda_id, accion_jugador);
   Future<Requestlogout> logout() => _api.logout();
+  Future<RequestGenerico> usarTimeBank(String partida_id) =>
+      _api.usarTimeBank(partida_id);
 }
