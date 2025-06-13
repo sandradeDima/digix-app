@@ -35,6 +35,7 @@ class HomeAPI {
   }
 
   Future<RequestVincularDispositivo?> vincularDispositivo(String codigo) async {
+    print("vincularDispositivo3");
     _dio.options.headers = {
       'Accept': 'application/json',
       'Authorization': 'No Auth',
@@ -43,12 +44,16 @@ class HomeAPI {
     AndroidDeviceInfo androidInfo = await deviceInfo.androidInfo;
 
     try {
+      print("vincularDispositivo4");
       final Response response = await _dio.post('/vincular_dispositivo', data: {
         "code": codigo,
         "code_device": androidInfo.id,
       });
+      print("vincularDispositivo5");
+      print("response.data: ${response}");
       return RequestVincularDispositivo.fromJson(response.data);
     } on DioException catch (e) {
+      print("error al vincular dispositivo dio");
       print(e);
     }
   }
@@ -88,6 +93,7 @@ class HomeAPI {
         'Accept': 'application/json',
         'Authorization': 'Bearer $tokenf',
       };
+      print("llega a la funcion de apostar");
       final Response response =
           await _dio.post('/guardar_apuestas_jugador', data: {
         "valor_ficha": valor_ficha,
@@ -95,9 +101,11 @@ class HomeAPI {
         // "ronda_id": ronda_id,
         "accion_jugador": accionJugador,
       });
-
+      print("response: ${response}");
       return Requestapuesta.fromJson(response.toString());
     } on DioException catch (e) {
+      print("error al apostar dio");
+      print(e);
       Requestapuesta requestapuesta = Requestapuesta(
         status: "error",
         code: 500,
@@ -105,6 +113,8 @@ class HomeAPI {
       );
       return requestapuesta;
     } catch (e) {
+      print("error al apostar catch");
+      print(e);
       Requestapuesta requestapuesta = Requestapuesta(
         status: "error",
         code: 500,
@@ -125,12 +135,13 @@ class HomeAPI {
       final Response response = await _dio.post('/usar_time_bank', data: {
         'partida_id': partida_id,
       });
+      print("response: ${response}");
       return RequestGenerico.fromJson(response.toString());
     } catch (e) {
       print(e);
       RequestGenerico requestGenerico = RequestGenerico(
         status: 'error',
-        code: 500,
+        code: '500',
         message: 'Error al usar time bank',
       );
       return requestGenerico;

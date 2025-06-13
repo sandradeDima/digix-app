@@ -12,13 +12,12 @@ dependencies:
   cupertino_icons: ^1.0.2
   get: ^4.6.6
   playing_cards: ^0.4.1+11
-  flip_widget: ^0.1.11
   animate_do: ^3.3.3
   dio: ^5.4.0
-  pusher_channels_flutter: ^2.2.0
+  pusher_channels_flutter: ^2.4.0
   font_awesome_flutter: ^10.7.0
   flutter_secure_storage: ^8.1.0
-  device_info_plus: ^4.0.0
+  device_info_plus: ^11.4.0
   flutter_flip_card: ^0.0.6
 
 dev_dependencies:

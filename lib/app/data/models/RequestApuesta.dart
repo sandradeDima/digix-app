@@ -23,7 +23,7 @@ class Requestapuesta {
         status: json["status"],
         code: json["code"],
         message: json["message"],
-        data: Apuestaenronda.fromMap(json["data"]),
+        data: json["data"] == null ? null : Apuestaenronda.fromMap(json["data"]),
       );
 
   Map<String, dynamic> toMap() => {

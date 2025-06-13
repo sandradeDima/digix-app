@@ -7,6 +7,7 @@ import 'package:com.dima.digixpoker/app/data/models/RequestApuesta.dart';
 import 'package:com.dima.digixpoker/app/data/models/RequestGenerico.dart';
 import 'package:com.dima.digixpoker/app/data/models/RequestInfoMesa.dart';
 import 'package:com.dima.digixpoker/app/data/models/RequestLogout.dart';
+import 'package:com.dima.digixpoker/app/data/models/SidePots.dart';
 import 'package:com.dima.digixpoker/app/data/repositories/home_repository.dart';
 import 'package:com.dima.digixpoker/app/routes/app_routes.dart';
 import 'package:flutter/material.dart';
@@ -31,6 +32,11 @@ class HomeVerticalController extends GetxController {
   Partida? partida;
   String? ronda;
   var en_espera = true.obs;
+  RxList<SidePot> sidePots = <SidePot>[
+  
+].obs;
+
+
 
   List<FlipCardController> flipCardControllers =
       List<FlipCardController>.generate(
@@ -39,6 +45,10 @@ class HomeVerticalController extends GetxController {
   );
   var flippedCards = List<bool>.filled(5, false).obs;
 
+
+
+
+// helper for demo only
   void flipCard(int index) async {
     if (!flippedCards[index] && flipCardControllers[index] != null) {
       flipCardControllers[index].flipcard(); // Trigger the flip animation
@@ -131,6 +141,7 @@ class HomeVerticalController extends GetxController {
   void onInit() async {
     super.onInit();
     String code = await getCodigoMesa();
+    print("code: ${code}");
     await pusherController.conectarCanal("channel-$code");
     update(["mesaVerde"]);
     await getInfoMesa();
@@ -139,6 +150,7 @@ class HomeVerticalController extends GetxController {
     determinarTotales();
     update(["fichas"]);
   }
+  String demoAvatar(int i) => 'https://i.pravatar.cc/80?img=$i';
 
   void startTimer() {
     if (tiempoTurno == null || tiempoTurno == 0.0) {
@@ -152,6 +164,11 @@ class HomeVerticalController extends GetxController {
       if (tiempoRestante.value > 0) {
         tiempoRestante.value -= 0.1; // Decrease time
       } else {
+        if (totalApuesta < apuestaMayor) {
+          print("se deberia retirar por inactividad");
+        } else {
+          print("se deberia pasar el turno");
+        }
         // if (totalApuesta < apuestaMayor) {
         //   mostrarMensaje("Se ha retirado por inactividad", fold);
         // } else {
@@ -182,7 +199,7 @@ class HomeVerticalController extends GetxController {
 
   tapTimeBank() async {
     if (timeBanksRestantes! > 0) {
-      tiempoRestante.value = tiempoTurno!;
+      pauseTimer();
       //show loading alert dialog
       Get.dialog(
         AlertDialog(
@@ -247,7 +264,13 @@ class HomeVerticalController extends GetxController {
 
   getInfoMesa() async {
     RequestInfoMesa? response = await repository.getInfoMesa();
+    print("response: ${response}");
     Partida? partida = response?.partida;
+    if (partida?.estadoPartida == "en_espera") {
+      pusherController.en_espera.value = true;
+    } else {
+      print("partida?.estadoPartida: ${partida?.estadoPartida}");
+    }
     pusherController.en_espera.value = partida?.estadoPartida == "en_espera";
     recalcularSaldo();
     update(["mesaGeneral"]);
@@ -513,6 +536,7 @@ class HomeVerticalController extends GetxController {
         update(["apuesta"]);
         return;
       }
+      print("llega linea 528");
       mostrarMensaje("Apuesta Ejecutada", raise);
       topApuesta = 440;
       update(["apuesta"]);
@@ -754,6 +778,7 @@ class HomeVerticalController extends GetxController {
             actions: [
               ElevatedButton(
                 onPressed: () {
+
                   Get.back();
                   getInfoMesa(); // Call GetInfoMesa
                 },
@@ -879,14 +904,19 @@ class HomeVerticalController extends GetxController {
   }
 
   Future<Requestapuesta> raise() async {
-    initializeTiempoTurno(partida!.tiempoTurno);
-    _timer!.cancel();
+    pauseTimer();
+    // initializeTiempoTurno(partida!.tiempoTurno);
+    // _timer!.cancel();
     String PartidaId = partida!.id.toString();
     String RondaId = ronda!;
     String valor_ficha = (totalApuesta).toString();
     String accion_jugador = "subir";
     Requestapuesta requestapuesta = await repository.apostar(
         valor_ficha, PartidaId, RondaId, accion_jugador);
+    if (requestapuesta.status == "success") {
+      initializeTiempoTurno(partida!.tiempoTurno);
+      _timer!.cancel();
+    } 
     getInfoMesa();
     print("requestapuesta: ${requestapuesta}");
     return requestapuesta;

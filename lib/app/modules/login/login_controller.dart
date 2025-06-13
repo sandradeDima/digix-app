@@ -44,6 +44,7 @@ class LoginController extends GetxController {
         //pusherController.usuario= usuarioId;
         Get.offAllNamed(AppRoutes.HOME_VERTICAL);
         cargandoDatos.value = false;
+        print("login controller");
         update(["login"]);
       } on DioException catch (e) {
         print(e);

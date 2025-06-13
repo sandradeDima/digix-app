@@ -6,6 +6,7 @@ import 'package:com.dima.digixpoker/app/data/models/Carta.dart';
 import 'package:com.dima.digixpoker/app/data/models/Jugador.dart';
 import 'package:com.dima.digixpoker/app/data/models/Partida.dart';
 import 'package:com.dima.digixpoker/app/data/models/RequestInfoMesa.dart';
+import 'package:com.dima.digixpoker/app/data/models/SidePots.dart';
 import 'package:com.dima.digixpoker/app/modules/home_vertical/home_vertical_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -35,13 +36,23 @@ class PusherController extends GetxController {
 
   iniciarPusher() async {
     if (pusher.connectionState == "DISCONNECTED") {
+      print("pusher.connectionState: ${pusher.connectionState}");
       await pusher.init(
         apiKey: PUSHER_APP_KEY,
         cluster: PUSHER_APP_CLUSTER,
         onEvent: onEvent,
+        onConnectionStateChange: (state, error) {
+          print("pusher.connectionState: ${state}");
+        },
+        onError: (error, code, data) {
+          print("pusher.error: ${error}");
+          print("pusher.code: ${code}");
+          print("pusher.data: ${data}");
+        },
       );
     }
     await pusher.connect();
+    print("pusher.connectionState: ${pusher.connectionState}");
   }
 
   void onEvent(PusherEvent event) async {
@@ -97,6 +108,24 @@ class PusherController extends GetxController {
       }
       Get.find<HomeVerticalController>().recalcularSaldo();
       Get.find<HomeVerticalController>().distribuirSaldoaFichas();
+      var sidePots = Get.find<HomeVerticalController>().sidePots;
+      sidePots.clear();
+      sidePots.addAll(
+        (response['sidePots'] as List<dynamic>? ?? [])
+            .where(
+              (pot) => (pot['eligible_players'] as List<dynamic>? ?? [])
+                  .any((pl) => pl['user_id'] == jugadorLocal!.value.id),
+            )
+            .map((pot) => SidePot(
+              pot['amount'],
+              (pot['eligible_players'] as List<dynamic>)
+                  .take(2)
+                  .map((pl) => pl['profile_photo_path'] as String)
+                  .toList(),
+            ))
+            .toList(),
+      );
+      update(["mesaVerde", "mesaGeneral", "pots"]);
 
       update(["mesaVerde", "mesaGeneral"]);
 
@@ -194,6 +223,7 @@ class PusherController extends GetxController {
       }
     }
     Get.find<HomeVerticalController>().apuestaMayor = apuestaMayor;
+
   }
 
   conectarCanal(String nameChannel) async {

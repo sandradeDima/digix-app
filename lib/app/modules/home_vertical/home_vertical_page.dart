@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:com.dima.digixpoker/app/data/models/Jugador.dart';
+import 'package:com.dima.digixpoker/app/data/models/SidePots.dart';
 import 'package:com.dima.digixpoker/app/modules/home_vertical/home_vertical_controller.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -428,8 +429,8 @@ class Mesa extends StatelessWidget {
                   ),
                 ),
                 Positioned(
-                    top: 575,
-                    left: 200,
+                    top: 510,
+                    left: 190,
                     child: Column(
                       children: [
                         // Timer Bar
@@ -481,6 +482,73 @@ class Mesa extends StatelessWidget {
                               ),
                             );
                           }),
+                          // add a 10 px space
+                          SizedBox(
+                            height: 10,
+                          ),
+                            Container(
+                    width: 170,
+                    height: 50,
+                    padding:
+                        const EdgeInsets.symmetric(vertical: 1, horizontal: 30),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.3),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Column(
+                      children: [
+                        const Text(
+                          "TÚ",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Text(
+                          "Bet: \$${_.CalcularApuestaTotal(_.pusherController.jugadorLocal?.value.detalle!.first.apuesta)}",
+                          style: const TextStyle(
+                              color: Color(0xff71fdae),
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              height: .5),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text("Apuesta Minima: ", style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            Column(
+                              children: [
+                                Row(
+                                  children: [
+                                    Image.asset("assets/images/ficha_7.png", width: 24, height: 24),
+                                    SizedBox(width: 8),
+                                    Text("Raise: ", style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),),
+                                    Text((2*_.apuestaMayor).toString(), style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),),
+                                  ],
+                                ),
+                              ],
+                            ),
+                            SizedBox(
+                              width: 15,
+                            ),
+                            Column(
+                              children: [
+                                Row(
+                                  children: [
+                                    Image.asset("assets/images/ficha_amarilla.png", width: 24, height: 24),
+                                    SizedBox(width: 8),
+                                    Text("Call: ", style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),),
+                                    Text(_.apuestaMayor.toString(), style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),                        
                       ],
                     )),
 
@@ -694,7 +762,7 @@ class Mesa extends StatelessWidget {
                 //         ),
                 //       )),
                 Positioned(
-                  top: 200,
+                  top: 295,
                   left: 199,
                   child: Container(
                     width: 200,
@@ -799,63 +867,103 @@ class Mesa extends StatelessWidget {
                 ),
 
                 //pot
-                Positioned(
-                  top: 150,
-                  left: MediaQuery.of(context).size.width / 2 - 65,
-                  child: Column(
-                    children: [
-                      Text(
-                        "POT",
-                        style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold),
-                      ),
-                      Text(
-                        "\$" + _.montoBote,
-                        style: TextStyle(
-                            color: Color(0xff71fdae),
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  ),
-                ),
+                // Positioned(
+                //   top: 150,
+                //   left: MediaQuery.of(context).size.width / 2 - 65,
+                //   child: Column(
+                //     children: [
+                //       Text(
+                //         "POT",
+                //         style: TextStyle(
+                //             color: Colors.white,
+                //             fontSize: 22,
+                //             fontWeight: FontWeight.bold),
+                //       ),
+                //       Text(
+                //         "\$" + _.montoBote,
+                //         style: TextStyle(
+                //             color: Color(0xff71fdae),
+                //             fontSize: 22,
+                //             fontWeight: FontWeight.bold),
+                //       ),
+                //     ],
+                //   ),
+                // ),
+                GetBuilder<HomeVerticalController>(
+  id: "pots",
+  builder: (_) {
+    if (_.sidePots.isEmpty) return const SizedBox.shrink();
+
+    return Positioned(
+      top: 150,
+      left: (MediaQuery.of(context).size.width / 2) - 135,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
+            "POTS:",
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: 180,
+            height: 100, // Height for 2 rows of pots
+            child: SingleChildScrollView(
+              scrollDirection: Axis.vertical,
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 12,
+                runSpacing: 16,
+                children: _.sidePots
+                    .map((p) => _SidePotCard(pot: p))
+                    .toList(),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  },
+),
                 // tu apuesta
-                Positioned(
-                  top: 380,
-                  left: 215,
-                  child: Container(
-                    width: 170,
-                    height: 50,
-                    padding:
-                        const EdgeInsets.symmetric(vertical: 1, horizontal: 30),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.3),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Column(
-                      children: [
-                        const Text(
-                          "TÚ",
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(
-                          "Bet: \$${_.CalcularApuestaTotal(_.pusherController.jugadorLocal?.value.detalle!.first.apuesta)}",
-                          style: const TextStyle(
-                              color: Color(0xff71fdae),
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              height: .5),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                // Positioned(
+                //   top: 450,
+                //   left: 215,
+                //   child: Container(
+                //     width: 170,
+                //     height: 50,
+                //     padding:
+                //         const EdgeInsets.symmetric(vertical: 1, horizontal: 30),
+                //     decoration: BoxDecoration(
+                //       color: Colors.black.withOpacity(0.3),
+                //       borderRadius: BorderRadius.circular(10),
+                //     ),
+                //     child: Column(
+                //       children: [
+                //         const Text(
+                //           "TÚ",
+                //           style: TextStyle(
+                //             color: Colors.white,
+                //             fontSize: 18,
+                //             fontWeight: FontWeight.bold,
+                //           ),
+                //         ),
+                //         Text(
+                //           "Bet: \$${_.CalcularApuestaTotal(_.pusherController.jugadorLocal?.value.detalle!.first.apuesta)}",
+                //           style: const TextStyle(
+                //               color: Color(0xff71fdae),
+                //               fontSize: 18,
+                //               fontWeight: FontWeight.bold,
+                //               height: .5),
+                //         ),
+                //       ],
+                //     ),
+                //   ),
+                // ),
                 // straddle
                 Positioned(
                   top: 500,
@@ -2759,6 +2867,54 @@ class CuadroVerde extends StatelessWidget {
             ));
   }
 }
+
+class _SidePotCard extends StatelessWidget {
+  const _SidePotCard({required this.pot, super.key});
+  final SidePot pot;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // chips + amount
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.black.withOpacity(.55),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Image.asset('assets/images/icono-fichas.png', width: 20),
+                const SizedBox(width: 4),
+                Text('\$${pot.amount}',
+                    style: const TextStyle(
+                        color: Color(0xff71fdae),
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          // two avatars
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: List.generate(
+              2,
+              (i) => Padding(
+                padding: EdgeInsets.only(left: i == 0 ? 0 : 6),
+                child: CircleAvatar(
+                  radius: 11,
+                  backgroundImage: NetworkImage(uri+ pot.avatarUrls[i]),
+                ),
+              ),
+            ),
+          )
+        ],
+      );
+}
+
 
 class _CartaJugador extends StatelessWidget {
   String palo;

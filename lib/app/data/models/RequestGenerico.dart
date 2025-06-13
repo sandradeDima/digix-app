@@ -2,7 +2,7 @@ import 'dart:convert';
 
 class RequestGenerico {
   final String status;
-  final int code;
+  final String code;
   final String message;
   final dynamic data;
 

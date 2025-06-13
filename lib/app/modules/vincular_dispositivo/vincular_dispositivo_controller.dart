@@ -24,10 +24,11 @@ class VincularDispositivoController extends GetxController {
 
 
   void vincularDispositivo() async{
+    print("vincularDispositivo2");
     cargandoDatos.value=true;
     if(completed.isTrue){
     RequestVincularDispositivo? response = await repository.vincularDispositivo(codigo);
-    print(response?.status);
+    print("response?.status: ${response?.status}");
     if(response?.status=="success"){
       Get.snackbar("Vinculación exitosa", response!.message,backgroundColor: Colors.black54,colorText: Colors.white,duration: const Duration(seconds: 5),
           snackPosition: SnackPosition.BOTTOM);

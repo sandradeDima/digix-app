@@ -1,7 +1,7 @@
 
 import 'package:com.dima.digixpoker/app/modules/home_2/home2_controller.dart';
 import 'package:com.dima.digixpoker/app/utils/constants.dart';
-import 'package:flip_widget/flip_widget.dart';
+// import 'package:flip_widget/flip_widget.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
