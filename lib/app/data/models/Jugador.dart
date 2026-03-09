@@ -48,6 +48,11 @@ class Jugador {
             ? List<dynamic>.from(detalle!.map((x) => x.toMap()))
             : null,
       };
+
+  @override
+  String toString() {
+    return 'Jugador{id: $id, name: $name, username: $username, saldo: $saldo, es_turno: ${detalle?.first.es_turno ?? "N/A"}, apuesta: ${detalle?.first.apuesta ?? "N/A"}}';
+  }
 }
 
 class Detalle {

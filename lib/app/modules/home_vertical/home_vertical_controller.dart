@@ -201,8 +201,18 @@ class HomeVerticalController extends GetxController {
   int apuestaMayor = 0;
   @override
   void onInit() async {
+    print("se ejecuta onInit home vertical controller");
     super.onInit();
-    await pusherController.conectarCanal("mesa-1");
+    String code = await getCodigoMesa();
+    print("code: ${code}");
+    await pusherController.conectarCanal("channel-$code");
+    update(["mesaVerde"]);
+    print("se ejecuta getInfoMesa");
+    await getInfoMesa();
+    distribuirSaldoaFichas();
+    recalcularSaldo();
+    determinarTotales();
+    update(["fichas"]);
   }
   String demoAvatar(int i) => 'https://i.pravatar.cc/80?img=$i';
 

@@ -1,22 +1,16 @@
 import 'dart:convert';
 
 import 'package:com.dima.digixpoker/app/data/models/RequestLogin.dart';
-import 'package:com.dima.digixpoker/app/global_controller/pusher_controller.dart';
 import 'package:com.dima.digixpoker/app/routes/app_routes.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get/get.dart';
-import 'package:pusher_channels_flutter/pusher_channels_flutter.dart';
 
 import '../../data/models/Jugador.dart';
 import '../../data/repositories/home_repository.dart';
-import '../../utils/constants.dart';
 
 class LoginController extends GetxController {
-  final pusherController = Get.find<PusherController>();
-
   final _repository = Get.find<HomeRepository>();
   final _storage = Get.find<FlutterSecureStorage>();
   var cargandoDatos = false.obs;
@@ -29,6 +23,24 @@ class LoginController extends GetxController {
     super.onInit();
   }
 
+  desvincularDispositivo() async {
+    try {
+      //clean all storage
+      await _storage.deleteAll();
+      Get.offAllNamed(AppRoutes.VINCULAR_DISPOSITIVO);
+    } catch (e) {
+      print(e.toString());
+    }
+  }
+
+  mostrarMensaje(String titulo, String mensaje) {
+    Get.snackbar(titulo, mensaje,
+        backgroundColor: Colors.black54,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 5),
+        snackPosition: SnackPosition.BOTTOM);
+  }
+
   ingresar() async {
     if (datosOk.isTrue) {
       cargandoDatos.value = true;
@@ -36,13 +48,14 @@ class LoginController extends GetxController {
         update(["login"]);
         final RequestLogin response =
             await _repository.iniciarSesion(user, password);
-
+        print("response iniciar sesion controller: ${response}");
         Jugador jugador = response.jugador;
-        await _storage.write(key: "jugador", value: json.encode(jugador));
-        await _storage.write(key: "token", value: json.encode(response.token));
-
-        //pusherController.usuario= usuarioId;
-        Get.offAllNamed(AppRoutes.HOME_VERTICAL);
+        await _storage.write(key: "jugador", value: jugador.id.toString());
+        await _storage.write(
+            key: "jugador_data", value: json.encode(jugador.toMap()));
+        await _storage.write(key: "token", value: response.token);
+        print("llega despues de los await del storage");
+        Get.offAllNamed(AppRoutes.HOME_VERTICAL_AGENT);
         cargandoDatos.value = false;
         print("login controller");
         update(["login"]);
@@ -55,7 +68,7 @@ class LoginController extends GetxController {
           Get.back();
         });
       } catch (e) {
-        print(e.toString() ?? "error desconocido");
+        print(e.toString());
         cargandoDatos.value = false;
         mostrarMensaje("Error al iniciar sesión", "Error desconocido");
         Future.delayed(const Duration(seconds: 3), () {
@@ -63,14 +76,6 @@ class LoginController extends GetxController {
         });
       }
     }
-  }
-
-  mostrarMensaje(String titulo, String mensaje) {
-    Get.snackbar(titulo, mensaje,
-        backgroundColor: Colors.black54,
-        colorText: Colors.white,
-        duration: const Duration(seconds: 5),
-        snackPosition: SnackPosition.BOTTOM);
   }
 
   verificarDatosOk() {

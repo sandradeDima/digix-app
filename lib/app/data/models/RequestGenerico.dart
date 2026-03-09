@@ -19,9 +19,9 @@ class RequestGenerico {
   String toJson() => json.encode(toMap());
 
   factory RequestGenerico.fromMap(Map<String, dynamic> json) => RequestGenerico(
-        status: json["status"],
-        code: json["code"],
-        message: json["message"],
+        status: json["status"]?.toString() ?? "",
+        code: json["code"]?.toString() ?? "",
+        message: json["message"]?.toString() ?? "",
         data: json["data"],
       );
 

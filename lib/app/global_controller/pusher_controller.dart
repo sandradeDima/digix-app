@@ -33,6 +33,10 @@ class PusherController extends GetxController {
   var en_espera = false.obs;
   var ronda_finalizada = false.obs;
   var datosOk = false.obs;
+  var esperando_dealer = false.obs;
+  var jugador_retirado = false.obs;
+  var nueva_ronda_iniciando = false.obs;
+  var countdown_ronda = 5.obs;
 
   iniciarPusher() async {
     if (pusher.connectionState == "DISCONNECTED") {
@@ -56,12 +60,16 @@ class PusherController extends GetxController {
   }
 
   void onEvent(PusherEvent event) async {
+    print("llega al evento onEvent");
+    print(event.eventName);
+    print(event);
     ///iniciar partida
     ///
     // print(
     //     "este es el evento desde el pusher /////////////////////////////////////////////////////////////////////////");
     // print(event);
     if (event.eventName == "actualizar-juego") {
+      print("llega al evento actualizar-juego");
       if (ronda_finalizada.value == true) {
         ronda_finalizada.value = false;
         update(["juego"]);
@@ -89,12 +97,16 @@ class PusherController extends GetxController {
       //actualizando el listado de jugadores
       jugadores = List<Jugador>.from(
           response["jugadores"].map((x) => Jugador.fromMap(x)));
-
+      print("este es el listado de jugadores: ${jugadores.toString()}");
       await Get.find<HomeVerticalController>().determinarTotales();
       await obtenerApuestaMayor();
       await asignarJugadores();
       jugadorLocal!.refresh();
+      print("este es el jugador local: ${jugadorLocal!.value.toString()}");
+      print("este es el detalle del jugador local: ${jugadorLocal!.value.detalle!.first.toString()}");
+      print("este es el time banks restantes: ${jugadorLocal!.value.detalle!.first.time_banks_restantes}");
       if (jugadorLocal!.value.detalle!.first.time_banks_restantes != null) {
+        print("este es el time banks restantes: ${jugadorLocal!.value.detalle!.first.time_banks_restantes}");
         Get.find<HomeVerticalController>().timeBanksRestantes =
             jugadorLocal!.value.detalle!.first.time_banks_restantes ?? 0;
       }
@@ -104,7 +116,10 @@ class PusherController extends GetxController {
       }
       if (jugadorLocal!.value.detalle!.first.es_turno == "1") {
         print("es el turno del jugador");
+        if(esperando_dealer.value == false){
+        print("es el turno del jugador");
         Get.find<HomeVerticalController>().startTimer();
+        }
       }
       Get.find<HomeVerticalController>().recalcularSaldo();
       Get.find<HomeVerticalController>().distribuirSaldoaFichas();
@@ -140,15 +155,13 @@ class PusherController extends GetxController {
       cartas_comunitarias = List<Carta>.from(
           response["cartas_comunitarias"].map((x) => Carta.fromMap(x)));
       print(cartas_comunitarias);
-      for (int i = 0; i < 3; i++) {
-        Get.find<HomeVerticalController>()
-            .flipCard(i); // Flip the first 3 cards
-        await Future.delayed(Duration(milliseconds: 1500));
-      }
+      // Flip the first 3 cards (flop) in sequence, resetting any that are already flipped
+      await Get.find<HomeVerticalController>().flipCardsInSequence([0, 1, 2]);
       if (jugadorLocal!.value.detalle!.first.es_turno == "1") {
         print("es el turno del jugador al mostrar las cartas");
         Get.find<HomeVerticalController>().startTimer();
       }
+      Get.find<HomeVerticalController>().getInfoMesa();
     }
     if (event.eventName == "mostrar-cartas-comunitarias-turn") {
       print("llega al evento mostrar-cartas-comunitarias-turn");
@@ -161,16 +174,13 @@ class PusherController extends GetxController {
       cartas_comunitarias = List<Carta>.from(
           response["cartas_comunitarias"].map((x) => Carta.fromMap(x)));
       print(cartas_comunitarias);
-      for (int i = 0; i < 4; i++) {
-        if (Get.find<HomeVerticalController>().flippedCards[i] == false) {
-          Get.find<HomeVerticalController>().flipCard(i); // Flip the river card
-        }
-      }
-      await Future.delayed(Duration(milliseconds: 1500));
+      // Flip only the new cards that aren't already flipped (for turn, just flip the 4th card if not flipped)
+      await Get.find<HomeVerticalController>().flipNewCards([0, 1, 2, 3]);
       if (jugadorLocal!.value.detalle!.first.es_turno == "1") {
         print("es el turno del jugador al mostrar las cartas");
         Get.find<HomeVerticalController>().startTimer();
       }
+      Get.find<HomeVerticalController>().getInfoMesa();
     }
     if (event.eventName == "mostrar-cartas-comunitarias-river") {
       print("llega al evento mostrar-cartas-comunitarias-river");
@@ -183,24 +193,22 @@ class PusherController extends GetxController {
       cartas_comunitarias = List<Carta>.from(
           response["cartas_comunitarias"].map((x) => Carta.fromMap(x)));
       print(cartas_comunitarias);
-      for (int i = 0; i < 5; i++) {
-        if (Get.find<HomeVerticalController>().flippedCards[i] == false) {
-          Get.find<HomeVerticalController>().flipCard(i); // Flip the river card
-        }
-      }
-      await Future.delayed(Duration(milliseconds: 1500));
+      // Flip only the new cards that aren't already flipped (for river, just flip the 5th card if not flipped)
+      await Get.find<HomeVerticalController>().flipNewCards([0, 1, 2, 3, 4]);
       if (jugadorLocal!.value.detalle!.first.es_turno == "1") {
         print("es el turno del jugador al mostrar las cartas");
         Get.find<HomeVerticalController>().startTimer();
       }
+      Get.find<HomeVerticalController>().getInfoMesa();
     }
-    if (event.eventName == "ronda-finalizada") {
+    if (event.eventName == "finalizar-ronda") {
       this.ronda_finalizada.value = true;
+      print("llega al evento ronda-finalizada");
       update(["juego"]);
     }
     if (event.eventName == "ganador-designado") {
-      this.ronda_finalizada.value = false;
-      update(["juego"]);
+      // this.ronda_finalizada.value = false;
+      // update(["juego"]);
       Map<String, dynamic> response = json.decode(event.data);
       String ganador = response["ganador"].toString();
       print("este es el ganador de la ronda: $ganador");
@@ -212,17 +220,77 @@ class PusherController extends GetxController {
             .MostrarMensajeGanador(ganador, false, jugadorLocal!.value);
       }
     }
+    if(event.eventName == "esperando-dealer"){
+      print("llega al evento esperando-dealer");
+      Map<String, dynamic> response = json.decode(event.data);
+      print("response: $response");
+      bool esperando_dealer = response["esperando-dealer"];
+      if(esperando_dealer){
+      if (jugadorLocal!.value.detalle!.first.es_turno == "1") {
+        print("es el turno del jugador al esperar al dealer");
+        Get.find<HomeVerticalController>().pauseTimer();
+      }
+        this.esperando_dealer.value = true;
+      }else{
+        if (jugadorLocal!.value.detalle!.first.es_turno == "1") {
+          print("es el turno del jugador al esperar al dealer");
+          Get.find<HomeVerticalController>().startTimer();
+        }
+        this.esperando_dealer.value = false;
+      }
+      update(["juego"]);
+    }
+    if(event.eventName == "reiniciar-ronda"){
+      print("llega al evento reiniciar-ronda");
+      Map<String, dynamic> response = json.decode(event.data);
+      print("response: $response");
+      this.ronda_finalizada.value = false;
+      this.esperando_dealer.value = false;
+      update(["juego"]);
+      //reset all cards to show the black texture (original state)
+      Get.find<HomeVerticalController>().resetAllCards();
+      //reset the timer
+      Get.find<HomeVerticalController>().initializeTiempoTurno("0");
+      Get.find<HomeVerticalController>().pauseTimer();
+      //reset the apuesta mayor
+      Get.find<HomeVerticalController>().apuestaMayor = 0;
+      //start the new round countdown
+      Get.find<HomeVerticalController>().startNewRoundCountdown();
+      //get info from the server
+      Get.find<HomeVerticalController>().getInfoMesa();
+      update(["juego"]);
+    }
+
+
+    if(event.eventName == "jugador-retirado"){
+      print("llega al evento jugador-retirado");
+      Map<String, dynamic> response = json.decode(event.data);
+      String jugador_retirado = response["jugador_retirado"].toString();
+      print("este es el jugador retirado: $jugador_retirado");
+      
+      if(jugador_retirado == jugadorLocal!.value.id){
+        this.jugador_retirado.value = true;
+        update(["juego"]);
+      }
+      if(jugador_retirado == "-1"){
+        //limpia al reiniciar la ronda
+        this.jugador_retirado.value = false;
+        update(["juego"]);
+      }
+    }
   }
 
   obtenerApuestaMayor() async {
     int apuestaMayor = 0;
     for (var jugador in jugadores) {
       int apuesta = int.parse(jugador.detalle!.first.apuesta);
+      print("este es el apuesta del jugador: $apuesta");
       if (apuesta > apuestaMayor) {
         apuestaMayor = apuesta;
       }
     }
     Get.find<HomeVerticalController>().apuestaMayor = apuestaMayor;
+    update(["juego"]);
 
   }
 
@@ -230,11 +298,14 @@ class PusherController extends GetxController {
     if (pusher.connectionState == "DISCONNECTED") {
       await iniciarPusher();
     }
+    print("se ejecuta conectarCanal");
+    print(nameChannel);
 
     PusherChannel? canal = pusher.getChannel(nameChannel);
 
     print("ESTE ES EL ESTADO DE los canales ${pusher.channels}");
     if (canal?.channelName != nameChannel) {
+      print("se ejecuta subscribe");
       await pusher.subscribe(channelName: nameChannel);
     }
   }

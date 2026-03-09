@@ -96,6 +96,24 @@ class LoginPage extends StatelessWidget {
                                 child: const Text("Ingresar", style: TextStyle(fontSize: 20,
                                     fontWeight: FontWeight.bold,color:
                                     Colors.white),)),
+                            const SizedBox(height: 20,),
+                            ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                fixedSize: const Size(400,70),
+                                backgroundColor: Colors.black.withOpacity(.9),
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10)
+                                ),
+                                textStyle: const TextStyle(fontSize: 20,
+                                    fontWeight: FontWeight.bold),
+                              ),
+                              onPressed: () {
+                                _.desvincularDispositivo();
+                              },
+                              child: const Text("Desvincular Dispositivo", style: TextStyle(fontSize: 20,
+                                  fontWeight: FontWeight.bold,color:
+                                  Colors.white),),
+                            ),
                         ],
                       ),)
                     ),

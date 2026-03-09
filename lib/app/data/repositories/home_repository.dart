@@ -27,4 +27,7 @@ class HomeRepository {
   Future<Requestlogout> logout() => _api.logout();
   Future<RequestGenerico> usarTimeBank(String partida_id) =>
       _api.usarTimeBank(partida_id);
+  Future<RequestGenerico> verificarVinculacion() => _api.verificarVinculacion();
+  Future<RequestGenerico> emitirEventoMesaAgente(String codigoMesa) => _api.emitirEventoMesaAgente(codigoMesa);
+  Future<bool> verificarToken() => _api.verificarToken();
 }

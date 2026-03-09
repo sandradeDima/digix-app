@@ -24,6 +24,7 @@ class VincularDispositivoController extends GetxController {
 
 
   void vincularDispositivo() async{
+    try{
     print("vincularDispositivo2");
     cargandoDatos.value=true;
     if(completed.isTrue){
@@ -34,16 +35,25 @@ class VincularDispositivoController extends GetxController {
           snackPosition: SnackPosition.BOTTOM);
       await _storage.write(key: "vinculacion", value: "si");
       await _storage.write(key: "codigoMesa", value: response.codigoMesa);
+      await _storage.write(key: "mesa_id", value: response.codigoMesa?.split('-').last);
       Get.offAllNamed(AppRoutes.LOGIN);
 
     }else{
+      print("error al vincular dispositivo else");
+      print(response ?? "no response");
       Get.snackbar("Error", response!.message,backgroundColor: Colors.black54,colorText: Colors.white,duration: const Duration(seconds: 5),
           snackPosition: SnackPosition.BOTTOM);
     }
 
     cargandoDatos.value=false;
     }
-
+    }catch(e){
+      cargandoDatos.value=false;
+      Get.snackbar("Error", "Error al vincular dispositivo",backgroundColor: Colors.black54,colorText: Colors.white,duration: const Duration(seconds: 5),
+          snackPosition: SnackPosition.BOTTOM);
+      print("error al vincular dispositivo catch");
+      print(e);
+    }
   }
 
   onCodigoChange(String value){

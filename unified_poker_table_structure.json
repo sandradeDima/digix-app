@@ -1,0 +1,148 @@
+{
+    "mesa": {
+      "id": 12,
+      "mesa_id": "mesa_12",
+      "estado": "activa",
+      "modalidad": "texas_holdem",
+      "ronda_actual": "river",
+      "bote_total": 1200
+    },
+    "partida": {
+      "id": 101,
+      "mesa_id": 12,
+      "ronda_actual": "river",
+      "jugadores": [
+        {
+          "id": 1,
+          "name": "diego",
+          "username": "curie_master",
+          "email": "diego@curie.com",
+          "saldo": 0,
+          "avatar": "/avatars/diego.png",
+          "estado_jugador": "eliminado",
+          "posicion_silla": 0,
+          "is_dealer": false,
+          "is_small_blind": false,
+          "is_big_blind": true,
+          "apuesta_ronda": 0,
+          "apuesta_partida": 600,
+          "cartas_privadas": [
+            { "valor": "A", "palo": "diamantes" },
+            { "valor": "A", "palo": "trébol" }
+          ],
+          "es_turno": false,
+          "time_banks_restantes": 0
+        },
+        {
+          "id": 2,
+          "name": "ana",
+          "username": "ana_poker",
+          "email": "ana@curie.com",
+          "saldo": 1800,
+          "avatar": "/avatars/ana.png",
+          "estado_jugador": "activo",
+          "posicion_silla": 1,
+          "is_dealer": true,
+          "is_small_blind": true,
+          "is_big_blind": false,
+          "apuesta_ronda": 300,
+          "apuesta_partida": 900,
+          "cartas_privadas": [
+            { "valor": "K", "palo": "corazones" },
+            { "valor": "K", "palo": "picas" }
+          ],
+          "es_turno": false,
+          "time_banks_restantes": 2
+        },
+        {
+          "id": 3,
+          "name": "omar",
+          "username": "omar_bluff",
+          "email": "omar@curie.com",
+          "saldo": 0,
+          "avatar": "/avatars/omar.png",
+          "estado_jugador": "all_in",
+          "posicion_silla": 2,
+          "is_dealer": false,
+          "is_small_blind": false,
+          "is_big_blind": false,
+          "apuesta_ronda": 0,
+          "apuesta_partida": 300,
+          "cartas_privadas": [
+            { "valor": "Q", "palo": "corazones" },
+            { "valor": "J", "palo": "corazones" }
+          ],
+          "es_turno": false,
+          "time_banks_restantes": 0
+        }
+      ],
+      "cartas_comunitarias": {
+        "fase_actual": "river",
+        "flop": [
+          { "valor": "2", "palo": "corazones" },
+          { "valor": "K", "palo": "picas" },
+          { "valor": "A", "palo": "diamantes" }
+        ],
+        "turn": [
+          { "valor": "Q", "palo": "trébol" }
+        ],
+        "river": [
+          { "valor": "J", "palo": "diamantes" }
+        ]
+      },
+      "pozos": [
+        {
+          "pot_id": 1,
+          "tipo": "main",
+          "monto": 900,
+          "estado": "cerrado",
+          "jugadores_elegibles": [
+            { "user_id": 1, "monto_contribuido": 600 },
+            { "user_id": 2, "monto_contribuido": 300 }
+          ]
+        },
+        {
+          "pot_id": 2,
+          "tipo": "side",
+          "monto": 300,
+          "estado": "cerrado",
+          "jugadores_elegibles": [
+            { "user_id": 2, "monto_contribuido": 300 }
+          ]
+        }
+      ],
+      "ganadores": [
+        {
+          "pot_id": 1,
+          "user_id": 2,
+          "monto_ganado": 900,
+          "jugada": "trio_de_reyes",
+          "cartas_finales": [
+            { "valor": "K", "palo": "corazones" },
+            { "valor": "K", "palo": "picas" },
+            { "valor": "K", "palo": "trébol" },
+            { "valor": "2", "palo": "corazones" },
+            { "valor": "J", "palo": "diamantes" }
+          ]
+        },
+        {
+          "pot_id": 2,
+          "user_id": 2,
+          "monto_ganado": 300,
+          "jugada": "trio_de_reyes",
+          "cartas_finales": [
+            { "valor": "K", "palo": "corazones" },
+            { "valor": "K", "palo": "picas" },
+            { "valor": "K", "palo": "trébol" },
+            { "valor": "Q", "palo": "trébol" },
+            { "valor": "J", "palo": "diamantes" }
+          ]
+        }
+      ],
+      "turno_actual": {
+        "jugador_id": null,
+        "fase": "finalizada",
+        "acciones_permitidas": []
+      }
+    }
+  }

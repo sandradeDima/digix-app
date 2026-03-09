@@ -16,6 +16,21 @@ import 'package:collection/collection.dart';
 import '../../data/models/Ficha.dart';
 import '../../utils/constants.dart';
 
+// Helper function to construct proper image URLs
+String buildImageUrlHome(String path) {
+  if (path.isEmpty) return '';
+  // If the path already contains a full URL, return it as-is
+  if (path.startsWith('http://') || path.startsWith('https://')) {
+    return path;
+  }
+  // If the path starts with '/', concatenate with uri
+  if (path.startsWith('/')) {
+    return uri + path;
+  }
+  // Otherwise, add a '/' separator
+  return '$uri/$path';
+}
+
 class HomeVerticalPage extends StatelessWidget {
   const HomeVerticalPage({super.key});
 
@@ -27,7 +42,7 @@ class HomeVerticalPage extends StatelessWidget {
                 body: Obx(
               () => Stack(
                 children: [
-                  FondoNegro(),
+                  FondoNegroHome(),
                   //logout momentaneo
                   Positioned(
                     top: 40,
@@ -40,10 +55,10 @@ class HomeVerticalPage extends StatelessWidget {
                           size: 30,
                         )),
                   ),
-                  Mesa(),
-                  CuadroVerde(),
-                  Fichas(),
-                  Apuesta(),
+                  MesaHome(),
+                  CuadroVerdeHome(),
+                  FichasHome(),
+                  ApuestaHome(),
 
                   ///cover
                   if (_.pusherController.en_espera.isTrue)
@@ -56,7 +71,7 @@ class HomeVerticalPage extends StatelessWidget {
                             padding: EdgeInsets.all(5),
                             color: Colors.white,
                             child: Text(
-                              "Esperando Inicio del Juego",
+                              "Esperando Inicio del Juego ",
                               style: TextStyle(
                                   color: Colors.black,
                                   fontSize: 30,
@@ -71,25 +86,96 @@ class HomeVerticalPage extends StatelessWidget {
                       color: Colors.black.withOpacity(.7),
                       child: Center(
                         child: Container(
-                            padding: EdgeInsets.all(5),
-                            color: Colors.white,
+                            padding: EdgeInsets.all(10),
+                            color: Colors.transparent,
                             child: Text(
                               "La ronda fue finalizada esperando la decision del ganador",
+                              textAlign: TextAlign.center,
                               style: TextStyle(
-                                  color: Colors.black,
+                                  color: Colors.white,
                                   fontSize: 30,
                                   fontWeight: FontWeight.bold),
                             )),
                       ),
                     ),
+                if(_.pusherController.esperando_dealer.isTrue)
+                  Container(
+                    width: double.infinity,
+                    height: double.infinity,
+                    color: Colors.black.withOpacity(.7),
+                    child: Center(
+                      child: Text(
+                        "Todos los jugadores han hecho check. Esperando al dealer para mostrar la siguiente ronda de cartas...",
+                        style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
+                if(_.pusherController.jugador_retirado.isTrue)
+                  Container(
+                    width: double.infinity,
+                    height: double.infinity,
+                    color: Colors.black.withOpacity(.7),
+                    child: Center(child: Text("Jugador retirado, esperando a que se reinicie el juego", style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.bold),),),
+                  ),
+                if(_.pusherController.nueva_ronda_iniciando.isTrue)
+                  Container(
+                    width: double.infinity,
+                    height: double.infinity,
+                    color: Colors.black.withOpacity(.8),
+                    child: Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            "RONDA NUEVA INICIANDO EN:",
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 32,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 2,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          SizedBox(height: 30),
+                          Obx(() => Container(
+                            width: 120,
+                            height: 120,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 4),
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Color(0xff4dd61d),
+                                  Color(0xff2c8a0f),
+                                ],
+                              ),
+                            ),
+                            child: Center(
+                              child: Text(
+                                _.pusherController.countdown_ronda.value.toString(),
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 48,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          )),
+                        ],
+                      ),
+                    ),
+                  )
                 ],
               ),
             )));
   }
 }
 
-class Apuesta extends StatelessWidget {
-  const Apuesta({
+class ApuestaHome extends StatelessWidget {
+  const ApuestaHome({
     super.key,
   });
 
@@ -401,8 +487,8 @@ class Apuesta extends StatelessWidget {
   }
 }
 
-class Mesa extends StatelessWidget {
-  const Mesa({
+class MesaHome extends StatelessWidget {
+  const MesaHome({
     super.key,
   });
 
@@ -1770,7 +1856,7 @@ class Mesa extends StatelessWidget {
                 ...[
                   //jugador1
                   (_.pusherController.jugador1?.value != null)
-                      ? PlayerSeat(
+                      ? PlayerSeatHome(
                           isRightAligned: false,
                           jugador: _.pusherController.jugador1!.value,
                           topX1: 390,
@@ -1802,7 +1888,7 @@ class Mesa extends StatelessWidget {
                         ),
                   //jugador2
                   (_.pusherController.jugador2?.value != null)
-                      ? PlayerSeat(
+                      ? PlayerSeatHome(
                           isRightAligned: false,
                           jugador: _.pusherController.jugador2!.value,
                           topX1: 240,
@@ -1834,7 +1920,7 @@ class Mesa extends StatelessWidget {
                         ),
                   //jugador3
                   (_.pusherController.jugador3?.value != null)
-                      ? PlayerSeat(
+                      ? PlayerSeatHome(
                           isRightAligned: false,
                           jugador: _.pusherController.jugador3!.value,
                           topX1: 90,
@@ -1866,7 +1952,7 @@ class Mesa extends StatelessWidget {
                         ),
                   //jugador4
                   (_.pusherController.jugador4?.value != null)
-                      ? PlayerSeat(
+                      ? PlayerSeatHome(
                           isRightAligned: false,
                           jugador: _.pusherController.jugador4!.value,
                           topX1: -20,
@@ -1898,7 +1984,7 @@ class Mesa extends StatelessWidget {
                         ),
                   // jugador5
                   (_.pusherController.jugador8?.value != null)
-                      ? PlayerSeat(
+                      ? PlayerSeatHome(
                           isRightAligned: true,
                           jugador: _.pusherController.jugador8!.value,
                           topX1: 390,
@@ -1930,7 +2016,7 @@ class Mesa extends StatelessWidget {
                         ),
                   //jugador6
                   (_.pusherController.jugador7?.value != null)
-                      ? PlayerSeat(
+                      ? PlayerSeatHome(
                           isRightAligned: true,
                           jugador: _.pusherController.jugador7!.value,
                           topX1: 240,
@@ -1962,7 +2048,7 @@ class Mesa extends StatelessWidget {
                         ),
                   //jugador7
                   (_.pusherController.jugador6?.value != null)
-                      ? PlayerSeat(
+                      ? PlayerSeatHome(
                           isRightAligned: true,
                           jugador: _.pusherController.jugador6!.value,
                           topX1: 88,
@@ -1995,7 +2081,7 @@ class Mesa extends StatelessWidget {
 
                   //jugador8
                   (_.pusherController.jugador5?.value != null)
-                      ? PlayerSeat(
+                      ? PlayerSeatHome(
                           isRightAligned: true,
                           jugador: _.pusherController.jugador5!.value,
                           topX1: -20,
@@ -2065,7 +2151,7 @@ class Mesa extends StatelessWidget {
   }
 }
 
-class PlayerSeat extends StatelessWidget {
+class PlayerSeatHome extends StatelessWidget {
   final double topX1;
   final double topX2;
   final double topX3; //
@@ -2079,7 +2165,7 @@ class PlayerSeat extends StatelessWidget {
   final Jugador jugador;
   final bool isRightAligned;
 
-  PlayerSeat({
+  PlayerSeatHome({
     required this.topX1,
     required this.topX2,
     required this.topX3,
@@ -2120,6 +2206,9 @@ class PlayerSeat extends StatelessWidget {
                             child: Text(
                               "    ${jugador.username}",
                               textAlign: TextAlign.right,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              softWrap: false,
                               style: TextStyle(
                                   fontSize: 10, fontWeight: FontWeight.bold),
                             ),
@@ -2198,25 +2287,25 @@ class PlayerSeat extends StatelessWidget {
                           borderRadius: BorderRadius.circular(50),
                           image: DecorationImage(
                               image:
-                                  NetworkImage(uri + jugador.profilePhotoPath),
+                                  NetworkImage(buildImageUrlHome(jugador.profilePhotoPath)),
                               fit: BoxFit.cover),
                           border: Border.all(color: _.colorBorde, width: 2)),
                     ),
                   ),
                   if (jugador.detalle!.first.isBigBlind > 0)
-                    RolMano(
+                    RolManoHome(
                       texto: "BB",
                       lefX1: isRightAligned ? null : leftX1,
                       rightx1: isRightAligned ? rightX1 : null,
                     ),
                   if (jugador.detalle!.first.isSmallBlind > 0)
-                    RolMano(
+                    RolManoHome(
                       texto: "SB",
                       lefX1: isRightAligned ? null : leftX1,
                       rightx1: isRightAligned ? rightX1 : null,
                     ),
                   if (jugador.detalle!.first.isDealer > 0)
-                    RolMano(
+                    RolManoHome(
                       texto: "D",
                       lefX1: isRightAligned ? null : leftX1,
                       rightx1: isRightAligned ? rightX1 : null,
@@ -2227,11 +2316,11 @@ class PlayerSeat extends StatelessWidget {
   }
 }
 
-class RolMano extends StatelessWidget {
+class RolManoHome extends StatelessWidget {
   String texto;
   double? lefX1;
   double? rightx1;
-  RolMano({
+  RolManoHome({
     required this.texto,
     this.lefX1,
     this.rightx1,
@@ -2300,8 +2389,8 @@ class RolMano extends StatelessWidget {
   }
 }
 
-class FondoNegro extends StatelessWidget {
-  const FondoNegro({
+class FondoNegroHome extends StatelessWidget {
+  const FondoNegroHome({
     super.key,
   });
 
@@ -2318,8 +2407,8 @@ class FondoNegro extends StatelessWidget {
   }
 }
 
-class CuadroVerde extends StatelessWidget {
-  const CuadroVerde({
+class CuadroVerdeHome extends StatelessWidget {
+  const CuadroVerdeHome({
     super.key,
   });
 
@@ -2412,7 +2501,12 @@ class CuadroVerde extends StatelessWidget {
                                                       .detalle!
                                                       .first
                                                       .es_turno ==
-                                                  "1")
+                                                  "1" &&
+                                              _.totalFichas >= _.apuestaMayor &&
+                                              int.parse(_.pusherController
+                                                      .jugadorLocal!
+                                                      .value
+                                                      .saldo) >= _.apuestaMayor)
                                           ? _.mostrarMensaje(
                                               "Apuesta realizada correctamente",
                                               _.check)
@@ -2443,7 +2537,12 @@ class CuadroVerde extends StatelessWidget {
                                                         .detalle!
                                                         .first
                                                         .es_turno ==
-                                                    "1")
+                                                    "1" &&
+                                                _.totalFichas >= _.apuestaMayor &&
+                                                int.parse(_.pusherController
+                                                        .jugadorLocal!
+                                                        .value
+                                                        .saldo) >= _.apuestaMayor)
                                             ? LinearGradient(
                                                 begin: Alignment.topCenter,
                                                 end: Alignment.bottomCenter,
@@ -2500,7 +2599,12 @@ class CuadroVerde extends StatelessWidget {
                                                       .detalle!
                                                       .first
                                                       .es_turno ==
-                                                  "1")
+                                                  "1" &&
+                                              _.totalFichas >= _.apuestaMayor &&
+                                              int.parse(_.pusherController
+                                                      .jugadorLocal!
+                                                      .value
+                                                      .saldo) >= _.apuestaMayor)
                                           ? _.mostrarMensaje(
                                               "Apuesta realizada correctamente",
                                               _.call)
@@ -2533,7 +2637,12 @@ class CuadroVerde extends StatelessWidget {
                                                           .detalle!
                                                           .first
                                                           .es_turno ==
-                                                      "1")
+                                                      "1" &&
+                                                  _.totalFichas >= _.apuestaMayor &&
+                                                  int.parse(_.pusherController
+                                                          .jugadorLocal!
+                                                          .value
+                                                          .saldo) >= _.apuestaMayor)
                                               ? LinearGradient(
                                                   begin: Alignment.topCenter,
                                                   end: Alignment.bottomCenter,
@@ -2669,12 +2778,12 @@ class CuadroVerde extends StatelessWidget {
                                                       .jugadorLocal !=
                                                   null)
                                               ? DecorationImage(
-                                                  image: NetworkImage(uri +
+                                                  image: NetworkImage(buildImageUrlHome(
                                                       _
                                                           .pusherController
                                                           .jugadorLocal!
                                                           .value
-                                                          .profilePhotoPath))
+                                                          .profilePhotoPath)))
                                               : const DecorationImage(
                                                   image: AssetImage(
                                                       "assets/images/mercury.jpg"),
@@ -2687,13 +2796,20 @@ class CuadroVerde extends StatelessWidget {
                                       left: 5,
                                       child: Column(
                                         children: [
-                                          Text(
-                                            _.pusherController.jugadorLocal
-                                                    ?.value.username ??
-                                                "Cargando",
-                                            style: TextStyle(
-                                                color: Colors.white,
-                                                fontSize: 18),
+                                          SizedBox(
+                                            width: 120,
+                                            child: Text(
+                                              _.pusherController.jugadorLocal
+                                                      ?.value.username ??
+                                                  "Cargando",
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              softWrap: false,
+                                              textAlign: TextAlign.center,
+                                              style: TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 18),
+                                            ),
                                           ),
                                           SizedBox(
                                             height: 10,
@@ -2901,12 +3017,12 @@ class _SidePotCard extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: List.generate(
-              2,
+              pot.avatarUrls.length,
               (i) => Padding(
                 padding: EdgeInsets.only(left: i == 0 ? 0 : 6),
                 child: CircleAvatar(
                   radius: 11,
-                  backgroundImage: NetworkImage(uri+ pot.avatarUrls[i]),
+                  backgroundImage: NetworkImage(buildImageUrlHome(pot.avatarUrls[i])),
                 ),
               ),
             ),
@@ -2992,8 +3108,8 @@ class _CartaJugador extends StatelessWidget {
   }
 }
 
-class Fichas extends StatelessWidget {
-  const Fichas({
+class FichasHome extends StatelessWidget {
+  const FichasHome({
     super.key,
   });
 
