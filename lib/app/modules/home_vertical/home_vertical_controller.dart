@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:ffi';
 
 import 'package:com.dima.digixpoker/app/data/models/Jugador.dart';
@@ -32,9 +33,7 @@ class HomeVerticalController extends GetxController {
   Partida? partida;
   String? ronda;
   var en_espera = true.obs;
-  RxList<SidePot> sidePots = <SidePot>[
-  
-].obs;
+  RxList<SidePot> sidePots = <SidePot>[].obs;
 
 
 
@@ -47,10 +46,73 @@ class HomeVerticalController extends GetxController {
 
 
 
+  void setAllCardsToFalse() {
+    for (int i = 0; i < 5; i++) {
+      flippedCards[i] = false;
+    }
+    update(["mesaGeneral"]);
+  }
+
+  // Reset all cards to their original back state (showing black texture)
+  void resetAllCards() async {
+    for (int i = 0; i < 5; i++) {
+      // If the card is currently flipped (showing content), flip it back to show texture
+      if (flippedCards[i]) {
+        flipCardControllers[i].flipcard(); // Flip back to front (texture)
+        flippedCards[i] = false; // Update the internal state
+      }
+    }
+    update(["mesaGeneral"]); // Ensure UI updates
+  }
+
+  // Reset specific cards to their original back state (showing black texture)
+  void resetSpecificCards(List<int> cardIndices) async {
+    for (int i in cardIndices) {
+      if (i >= 0 && i < 5 && flippedCards[i]) {
+        flipCardControllers[i].flipcard(); // Flip back to front (texture)
+        flippedCards[i] = false; // Update the internal state
+      }
+    }
+    update(["mesaGeneral"]); // Ensure UI updates
+  }
+
+  // Flip specific cards in sequence, resetting them first if any are already flipped
+  Future<void> flipCardsInSequence(List<int> cardIndices) async {
+    // Check if any of the target cards are already flipped
+    bool anyFlipped = cardIndices.any((i) => i >= 0 && i < 5 && flippedCards[i]);
+    
+    // If any are flipped, reset all the target cards first
+    if (anyFlipped) {
+      resetSpecificCards(cardIndices);
+      await Future.delayed(Duration(milliseconds: 1000)); // Wait for reset animation
+    }
+    
+    // Now flip each card in sequence
+    for (int i in cardIndices) {
+      if (i >= 0 && i < 5 && !flippedCards[i]) {
+        flipCardControllers[i].flipcard(); // Trigger the flip animation
+        flippedCards[i] = true; // Update the internal state
+        update(["mesaGeneral"]); // Ensure UI updates
+        await Future.delayed(Duration(milliseconds: 1500)); // Wait between each card
+      }
+    }
+  }
+
+  // Flip only the cards that aren't already flipped (for turn/river events)
+  Future<void> flipNewCards(List<int> cardIndices) async {
+    for (int i in cardIndices) {
+      if (i >= 0 && i < 5 && !flippedCards[i]) {
+        flipCardControllers[i].flipcard(); // Trigger the flip animation
+        flippedCards[i] = true; // Update the internal state
+        update(["mesaGeneral"]); // Ensure UI updates
+        await Future.delayed(Duration(milliseconds: 1500)); // Wait between each card
+      }
+    }
+  }
 
 // helper for demo only
   void flipCard(int index) async {
-    if (!flippedCards[index] && flipCardControllers[index] != null) {
+    if (!flippedCards[index]) {
       flipCardControllers[index].flipcard(); // Trigger the flip animation
       flippedCards[index] = true; // Update the internal state
       update(["mesaGeneral"]); // Ensure UI updates
@@ -140,15 +202,7 @@ class HomeVerticalController extends GetxController {
   @override
   void onInit() async {
     super.onInit();
-    String code = await getCodigoMesa();
-    print("code: ${code}");
-    await pusherController.conectarCanal("channel-$code");
-    update(["mesaVerde"]);
-    await getInfoMesa();
-    distribuirSaldoaFichas();
-    recalcularSaldo();
-    determinarTotales();
-    update(["fichas"]);
+    await pusherController.conectarCanal("mesa-1");
   }
   String demoAvatar(int i) => 'https://i.pravatar.cc/80?img=$i';
 
@@ -183,6 +237,22 @@ class HomeVerticalController extends GetxController {
 
   void pauseTimer() {
     _timer?.cancel(); // Cancel the timer
+  }
+
+  // Countdown timer for new round starting
+  void startNewRoundCountdown() {
+    pusherController.nueva_ronda_iniciando.value = true;
+    pusherController.countdown_ronda.value = 5;
+    
+    Timer.periodic(Duration(seconds: 1), (timer) {
+      if (pusherController.countdown_ronda.value > 1) {
+        pusherController.countdown_ronda.value--;
+      } else {
+        timer.cancel();
+        pusherController.nueva_ronda_iniciando.value = false;
+        pusherController.countdown_ronda.value = 5; // Reset for next time
+      }
+    });
   }
 
   initializeTiempoTurno(String tiempoTurnoValue) {
@@ -263,11 +333,13 @@ class HomeVerticalController extends GetxController {
   }
 
   getInfoMesa() async {
+    print("se ejecuta getInfoMesa");
     RequestInfoMesa? response = await repository.getInfoMesa();
     print("response: ${response}");
     Partida? partida = response?.partida;
     if (partida?.estadoPartida == "en_espera") {
       pusherController.en_espera.value = true;
+      update(["mesaVerde", "mesaGeneral"]);
     } else {
       print("partida?.estadoPartida: ${partida?.estadoPartida}");
     }
@@ -348,7 +420,7 @@ class HomeVerticalController extends GetxController {
       barrierColor: Colors.black.withOpacity(0.8),
     );
     Requestlogout response = await repository.logout();
-    print("response: ${response}");
+    print("response: ${json.encode(response)}");
     if (response.code == 200) {
       //show snack bar
       Get.back();
@@ -358,65 +430,75 @@ class HomeVerticalController extends GetxController {
           colorText: Colors.white);
       //close dialog
       //go to login screen
-      Get.offNamed(AppRoutes.VINCULAR_DISPOSITIVO);
+      Get.offNamed(AppRoutes.LOGIN);
       //remove everything from secure storage
-      await _storage.deleteAll();
+      await _storage.delete(key: "token");
+      await _storage.delete(key: "jugador");
     }
   }
 
   distribuirSaldoaFichas() {
+    //reset all the fichas first 
+    ficha1.cantFichas = 0;
+    ficha2.cantFichas = 0;
+    ficha3.cantFichas = 0;
+    ficha4.cantFichas = 0;
+    ficha5.cantFichas = 0;
+    ficha6.cantFichas = 0;
+    ficha7.cantFichas = 0;
+    update(["fichas"]);
     int totalInicial = totalFichas; // Save the initial total
-    if (totalInicial > 1000) {
+    if (totalInicial >= 1000) {
       int aux = totalInicial ~/ 1000;
       ficha7.cantFichas = aux;
       totalInicial = totalInicial - (aux * 1000);
     }
-    print("totalFichas: ${totalFichas}");
+    print("totalInicial after 1000: ${totalInicial}");
 
-    if (totalInicial > 500) {
+    if (totalInicial >= 500) {
       int aux = totalInicial ~/ 500;
       ficha6.cantFichas = aux;
       totalInicial = totalInicial - (aux * 500);
     }
-    print("totalFichas: ${totalFichas}");
+    print("totalInicial after 500: ${totalInicial}");
 
-    if (totalInicial > 100) {
+    if (totalInicial >= 100) {
       int aux = totalInicial ~/ 100;
       ficha5.cantFichas = aux;
       totalInicial = totalInicial - (aux * 100);
     }
-    print("totalFichas: ${totalFichas}");
+    print("totalInicial after 100: ${totalInicial}");
 
-    if (totalInicial > 50) {
+    if (totalInicial >= 50) {
       int aux = totalInicial ~/ 50;
       ficha4.cantFichas = aux;
       totalInicial = totalInicial - (aux * 50);
     }
-    print("totalFichas: ${totalFichas}");
+    print("totalInicial after 50: ${totalInicial}");
 
-    if (totalInicial > 25) {
+    if (totalInicial >= 25) {
       int aux = totalInicial ~/ 25;
       ficha3.cantFichas = aux;
       totalInicial = totalInicial - (aux * 25);
     }
-    print("totalFichas: ${totalFichas}");
+    print("totalInicial after 25: ${totalInicial}");
 
-    if (totalInicial > 10) {
+    if (totalInicial >= 10) {
       int aux = totalInicial ~/ 10;
       ficha2.cantFichas = aux;
       totalInicial = totalInicial - (aux * 10);
     }
-    print("totalFichas: ${totalFichas}");
+    print("totalInicial after 10: ${totalInicial}");
 
-    if (totalInicial > 5) {
+    if (totalInicial >= 5) {
       int aux = totalInicial ~/ 5;
-      print("totalInicial: ${totalInicial}");
+      print("totalInicial inside 5: ${totalInicial}");
       print("aux: ${aux}");
       ficha1.cantFichas = aux;
       totalInicial = totalInicial - (aux * 5);
     }
     print("llega linea 201");
-    print("totalFichas: ${totalFichas}");
+    print("totalInicial after 5: ${totalInicial}");
 
     update(["fichas", "mesaVerde"]);
   }
@@ -504,6 +586,7 @@ class HomeVerticalController extends GetxController {
   }
 
   String CalcularApuestaTotal(dynamic apuestaInicial) {
+    print("este es el apuestaInicial: $apuestaInicial");
     if (apuestaInicial == null) return "0";
     // Add totalApuesta to the initial bet
     int apuestaActual = totalApuesta + int.parse(apuestaInicial);
@@ -537,7 +620,15 @@ class HomeVerticalController extends GetxController {
         return;
       }
       print("llega linea 528");
+      if(totalApuesta == apuestaMayor){
+        mostrarMensaje("Apuesta Ejecutada", call);
+        recalcularSaldo();
+        update(["mesaVerde"]);
+        return;
+      }
       mostrarMensaje("Apuesta Ejecutada", raise);
+      recalcularSaldo();
+      update(["mesaVerde"]);
       topApuesta = 440;
       update(["apuesta"]);
     }
@@ -663,6 +754,9 @@ class HomeVerticalController extends GetxController {
   }
 
   movimientoFinalizado(DraggableDetails details, Ficha ficha) {
+    // print("llega linea 769");
+    // print("este es el ficha: ${ficha.toString()}");
+    // print("este es el details: ${details.toString()}");
     colocarFichaMonton(ficha);
     quitarFichaMonton(ficha);
     ficha.top = 715;
