@@ -32,6 +32,7 @@ class Mesa {
   final String mesa_id;
   final String estado; //"activa", "inactiva",
   final String modalidad;
+  final String modo_juego;
   final String rondaActual; //"river", "turn", "flop", "preflop"
   final int boteTotal;
   final int tiempoTurno;
@@ -43,6 +44,7 @@ class Mesa {
     required this.mesa_id,
     required this.estado,
     required this.modalidad,
+    required this.modo_juego,
     required this.rondaActual,
     required this.boteTotal,
     required this.tiempoTurno,
@@ -60,6 +62,7 @@ class Mesa {
         estado:
             json["estado"]?.toString() ?? json["estado_mesa"]?.toString() ?? "",
         modalidad: json["modalidad"]?.toString() ?? "",
+        modo_juego: json["modo_juego"]?.toString() ?? "semi_automatica",
         rondaActual: json["ronda_actual"]?.toString() ?? "",
         boteTotal: _toInt(json["bote_total"]),
         tiempoTurno: _toInt(json["tiempoTurno"] ?? json["tiempo_turno"]),
@@ -72,6 +75,7 @@ class Mesa {
         "mesa_id": mesa_id,
         "estado": estado,
         "modalidad": modalidad,
+        "modo_juego": modo_juego,
         "ronda_actual": rondaActual,
         "bote_total": boteTotal,
         "tiempoTurno": tiempoTurno,
@@ -87,11 +91,13 @@ class Partida {
   final String estado_partida;
   final String rondaActual;
   final List<Jugador> jugadores;
+  final List<Jugador> jugadores_espera;
   final CartasComunitarias cartasComunitarias;
   final List<Pozo> pozos;
   final List<Ganador> ganadores;
   final TurnoActual turno_actual;
   final String estado;
+  final FaseSiguientePartida fase_siguiente_partida;
 
   Partida({
     required this.id,
@@ -99,11 +105,13 @@ class Partida {
     required this.estado_partida,
     required this.rondaActual,
     required this.jugadores,
+    required this.jugadores_espera,
     required this.cartasComunitarias,
     required this.pozos,
     required this.ganadores,
     required this.turno_actual,
     required this.estado,
+    required this.fase_siguiente_partida,
   });
 
   factory Partida.fromJson(String str) => Partida.fromMap(json.decode(str));
@@ -117,6 +125,8 @@ class Partida {
         rondaActual: json["ronda_actual"]?.toString() ?? "",
         jugadores: List<Jugador>.from(
             (json["jugadores"] ?? []).map((x) => Jugador.fromMap(x))),
+        jugadores_espera: List<Jugador>.from(
+            (json["jugadores_espera"] ?? []).map((x) => Jugador.fromMap(x))),
         cartasComunitarias:
             CartasComunitarias.fromMap(json["cartas_comunitarias"] ?? {}),
         pozos:
@@ -124,6 +134,8 @@ class Partida {
         ganadores: List<Ganador>.from(
             (json["ganadores"] ?? []).map((x) => Ganador.fromMap(x))),
         turno_actual: TurnoActual.fromMap(json["turno_actual"] ?? {}),
+        fase_siguiente_partida: FaseSiguientePartida.fromMap(
+            json["fase_siguiente_partida"] ?? {}),
         estado: json["estado"]?.toString() ??
             json["estado_partida"]?.toString() ??
             "",
@@ -134,10 +146,13 @@ class Partida {
         "mesa_id": mesa_id,
         "ronda_actual": rondaActual,
         "jugadores": List<dynamic>.from(jugadores.map((x) => x.toMap())),
+        "jugadores_espera":
+            List<dynamic>.from(jugadores_espera.map((x) => x.toMap())),
         "cartas_comunitarias": cartasComunitarias.toMap(),
         "pozos": List<dynamic>.from(pozos.map((x) => x.toMap())),
         "ganadores": List<dynamic>.from(ganadores.map((x) => x.toMap())),
         "turno_actual": turno_actual.toMap(),
+        "fase_siguiente_partida": fase_siguiente_partida.toMap(),
         "estado_partida": estado_partida,
       };
 }
@@ -160,6 +175,7 @@ class Jugador {
   final List<Carta> cartas_privadas;
   final bool es_turno;
   final int time_banks_restantes;
+  final bool listo_siguiente_partida;
 
   Jugador({
     required this.id,
@@ -178,6 +194,7 @@ class Jugador {
     required this.cartas_privadas,
     required this.es_turno,
     required this.time_banks_restantes,
+    required this.listo_siguiente_partida,
   });
 
   factory Jugador.fromJson(String str) => Jugador.fromMap(json.decode(str));
@@ -202,6 +219,7 @@ class Jugador {
             (json["cartas_privadas"] ?? []).map((x) => Carta.fromMap(x))),
         es_turno: _toBool(json["es_turno"]),
         time_banks_restantes: _toInt(json["time_banks_restantes"]),
+        listo_siguiente_partida: _toBool(json["listo_siguiente_partida"]),
       );
 
   Map<String, dynamic> toMap() => {
@@ -222,6 +240,49 @@ class Jugador {
             List<dynamic>.from(cartas_privadas.map((x) => x.toMap())),
         "es_turno": es_turno,
         "time_banks_restantes": time_banks_restantes,
+        "listo_siguiente_partida": listo_siguiente_partida,
+      };
+}
+
+class FaseSiguientePartida {
+  final bool activa;
+  final String modo_juego;
+  final String deadline_at;
+  final int segundos_restantes;
+  final int jugadores_listos;
+  final int jugadores_totales;
+  final int jugadores_minimos;
+
+  const FaseSiguientePartida({
+    required this.activa,
+    required this.modo_juego,
+    required this.deadline_at,
+    required this.segundos_restantes,
+    required this.jugadores_listos,
+    required this.jugadores_totales,
+    required this.jugadores_minimos,
+  });
+
+  factory FaseSiguientePartida.fromMap(Map<String, dynamic> json) {
+    return FaseSiguientePartida(
+      activa: _toBool(json["activa"]),
+      modo_juego: json["modo_juego"]?.toString() ?? "semi_automatica",
+      deadline_at: json["deadline_at"]?.toString() ?? "",
+      segundos_restantes: _toInt(json["segundos_restantes"]),
+      jugadores_listos: _toInt(json["jugadores_listos"]),
+      jugadores_totales: _toInt(json["jugadores_totales"]),
+      jugadores_minimos: _toInt(json["jugadores_minimos"]),
+    );
+  }
+
+  Map<String, dynamic> toMap() => {
+        "activa": activa,
+        "modo_juego": modo_juego,
+        "deadline_at": deadline_at,
+        "segundos_restantes": segundos_restantes,
+        "jugadores_listos": jugadores_listos,
+        "jugadores_totales": jugadores_totales,
+        "jugadores_minimos": jugadores_minimos,
       };
 }
 

@@ -63,6 +63,7 @@ class PusherController extends GetxController {
     print("llega al evento onEvent");
     print(event.eventName);
     print(event);
+
     ///iniciar partida
     ///
     // print(
@@ -70,81 +71,32 @@ class PusherController extends GetxController {
     // print(event);
     if (event.eventName == "actualizar-juego") {
       print("llega al evento actualizar-juego");
-      if (ronda_finalizada.value == true) {
-        ronda_finalizada.value = false;
-        update(["juego"]);
-      }
-      // print(
-      // "este es el evento actualizar-juego desde el pusher /////////////////////////////////////////////////////////////////////////");
       Map<String, dynamic> response = json.decode(event.data);
-      print("este es el response");
-      debugPrint(jsonEncode(response), wrapWidth: 1024);
-      //actualizando el estado de la partida
-      print("---------------------------------- llega aqui");
-      Partida partida = Partida.fromMap(response["partida"]);
-      String nro_ronda = (response["nro_ronda"]).toString();
-      print("este es el nro de ronda: $nro_ronda");
-      Get.find<HomeVerticalController>().ronda = nro_ronda.toString();
-      Get.find<HomeVerticalController>().partida = partida;
-      en_espera.value = partida.estadoPartida == "en_espera";
-      if (Get.find<HomeVerticalController>().tiempoTurno == null ||
-          Get.find<HomeVerticalController>().tiempoTurno == 0) {
-        Get.find<HomeVerticalController>()
-            .initializeTiempoTurno(partida.tiempoTurno);
-      }
-
-      Get.find<HomeVerticalController>().montoBote = partida.montoTotalBote;
-      //actualizando el listado de jugadores
-      jugadores = List<Jugador>.from(
-          response["jugadores"].map((x) => Jugador.fromMap(x)));
-      print("este es el listado de jugadores: ${jugadores.toString()}");
-      await Get.find<HomeVerticalController>().determinarTotales();
-      await obtenerApuestaMayor();
-      await asignarJugadores();
-      jugadorLocal!.refresh();
-      print("este es el jugador local: ${jugadorLocal!.value.toString()}");
-      print("este es el detalle del jugador local: ${jugadorLocal!.value.detalle!.first.toString()}");
-      print("este es el time banks restantes: ${jugadorLocal!.value.detalle!.first.time_banks_restantes}");
-      if (jugadorLocal!.value.detalle!.first.time_banks_restantes != null) {
-        print("este es el time banks restantes: ${jugadorLocal!.value.detalle!.first.time_banks_restantes}");
-        Get.find<HomeVerticalController>().timeBanksRestantes =
-            jugadorLocal!.value.detalle!.first.time_banks_restantes ?? 0;
-      }
-
-      if (jugadorLocal!.value.detalle!.first.cartas!.isNotEmpty) {
-        datosOk.value = true;
-      }
-      if (jugadorLocal!.value.detalle!.first.es_turno == "1") {
-        print("es el turno del jugador");
-        if(esperando_dealer.value == false){
-        print("es el turno del jugador");
-        Get.find<HomeVerticalController>().startTimer();
+      await _aplicarActualizarJuego(response);
+    }
+    if (event.eventName == "match_updated") {
+      // TODO(compat-rollout): temporary logging for unified match_updated rollout.
+      print("[compat-rollout][flutter][match_updated][incoming]");
+      try {
+        final Map<String, dynamic> payload = _decodeEventData(event.data);
+        print(
+            "[compat-rollout][flutter][match_updated][payload] mesa_id=${payload["mesa_id"]}");
+        final Map<String, dynamic> snapshot = _asMap(payload["snapshot"]);
+        if (snapshot.isNotEmpty) {
+          final adapted = _adaptarSnapshotMatchUpdated(snapshot);
+          try {
+            await _aplicarActualizarJuego(adapted);
+            print("[compat-rollout][flutter][match_updated][apply][ok]");
+          } catch (e) {
+            print("[compat-rollout][flutter][match_updated][apply][fail] $e");
+          }
+        } else {
+          print(
+              "[compat-rollout][flutter][match_updated][apply][fail] snapshot_missing_or_invalid");
         }
+      } catch (e) {
+        print("[compat-rollout][flutter][match_updated][decode][fail] $e");
       }
-      Get.find<HomeVerticalController>().recalcularSaldo();
-      Get.find<HomeVerticalController>().distribuirSaldoaFichas();
-      var sidePots = Get.find<HomeVerticalController>().sidePots;
-      sidePots.clear();
-      sidePots.addAll(
-        (response['sidePots'] as List<dynamic>? ?? [])
-            .where(
-              (pot) => (pot['eligible_players'] as List<dynamic>? ?? [])
-                  .any((pl) => pl['user_id'] == jugadorLocal!.value.id),
-            )
-            .map((pot) => SidePot(
-              pot['amount'],
-              (pot['eligible_players'] as List<dynamic>)
-                  .take(2)
-                  .map((pl) => pl['profile_photo_path'] as String)
-                  .toList(),
-            ))
-            .toList(),
-      );
-      update(["mesaVerde", "mesaGeneral", "pots"]);
-
-      update(["mesaVerde", "mesaGeneral"]);
-
-      print("este es el estado de la partida ${partida.estadoPartida}");
     }
     if (event.eventName == "mostrar-cartas-comunitarias") {
       if (jugadorLocal!.value.detalle!.first.es_turno == "1") {
@@ -220,18 +172,18 @@ class PusherController extends GetxController {
             .MostrarMensajeGanador(ganador, false, jugadorLocal!.value);
       }
     }
-    if(event.eventName == "esperando-dealer"){
+    if (event.eventName == "esperando-dealer") {
       print("llega al evento esperando-dealer");
       Map<String, dynamic> response = json.decode(event.data);
       print("response: $response");
       bool esperando_dealer = response["esperando-dealer"];
-      if(esperando_dealer){
-      if (jugadorLocal!.value.detalle!.first.es_turno == "1") {
-        print("es el turno del jugador al esperar al dealer");
-        Get.find<HomeVerticalController>().pauseTimer();
-      }
+      if (esperando_dealer) {
+        if (jugadorLocal!.value.detalle!.first.es_turno == "1") {
+          print("es el turno del jugador al esperar al dealer");
+          Get.find<HomeVerticalController>().pauseTimer();
+        }
         this.esperando_dealer.value = true;
-      }else{
+      } else {
         if (jugadorLocal!.value.detalle!.first.es_turno == "1") {
           print("es el turno del jugador al esperar al dealer");
           Get.find<HomeVerticalController>().startTimer();
@@ -240,12 +192,14 @@ class PusherController extends GetxController {
       }
       update(["juego"]);
     }
-    if(event.eventName == "reiniciar-ronda"){
+    if (event.eventName == "reiniciar-ronda") {
       print("llega al evento reiniciar-ronda");
       Map<String, dynamic> response = json.decode(event.data);
       print("response: $response");
       this.ronda_finalizada.value = false;
       this.esperando_dealer.value = false;
+      // Clear community cards for the new round
+      cartas_comunitarias = [];
       update(["juego"]);
       //reset all cards to show the black texture (original state)
       Get.find<HomeVerticalController>().resetAllCards();
@@ -261,22 +215,363 @@ class PusherController extends GetxController {
       update(["juego"]);
     }
 
-
-    if(event.eventName == "jugador-retirado"){
+    if (event.eventName == "jugador-retirado") {
       print("llega al evento jugador-retirado");
       Map<String, dynamic> response = json.decode(event.data);
       String jugador_retirado = response["jugador_retirado"].toString();
       print("este es el jugador retirado: $jugador_retirado");
-      
-      if(jugador_retirado == jugadorLocal!.value.id){
+
+      if (jugador_retirado == jugadorLocal!.value.id) {
         this.jugador_retirado.value = true;
         update(["juego"]);
       }
-      if(jugador_retirado == "-1"){
+      if (jugador_retirado == "-1") {
         //limpia al reiniciar la ronda
         this.jugador_retirado.value = false;
         update(["juego"]);
       }
+    }
+  }
+
+  Future<void> _aplicarActualizarJuego(Map<String, dynamic> response) async {
+    if (ronda_finalizada.value == true) {
+      ronda_finalizada.value = false;
+      update(["juego"]);
+    }
+
+    print("este es el response");
+    debugPrint(jsonEncode(response), wrapWidth: 1024);
+    print("---------------------------------- llega aqui");
+
+    Partida partida = Partida.fromMap(response["partida"]);
+    String nro_ronda = (response["nro_ronda"]).toString();
+    print("este es el nro de ronda: $nro_ronda");
+    Get.find<HomeVerticalController>().ronda = nro_ronda.toString();
+    Get.find<HomeVerticalController>().partida = partida;
+    en_espera.value = partida.estadoPartida == "en_espera";
+    if (Get.find<HomeVerticalController>().tiempoTurno == null ||
+        Get.find<HomeVerticalController>().tiempoTurno == 0) {
+      Get.find<HomeVerticalController>()
+          .initializeTiempoTurno(partida.tiempoTurno);
+    }
+
+    Get.find<HomeVerticalController>().montoBote = partida.montoTotalBote;
+    final jugadoresPayload = _mezclarJugadoresPayload(
+      response["jugadores"],
+      response["jugadores_espera"],
+    );
+    jugadores = List<Jugador>.from(
+      jugadoresPayload.map((x) => Jugador.fromMap(_asMap(x))),
+    );
+    print(
+        "[jugadores][sync] activos=${_asList(response["jugadores"]).length} espera=${_asList(response["jugadores_espera"]).length} total=${jugadores.length}");
+    print("este es el listado de jugadores: ${jugadores.toString()}");
+    await Get.find<HomeVerticalController>().determinarTotales();
+    await obtenerApuestaMayor();
+    await asignarJugadores();
+    jugadorLocal!.refresh();
+    print("este es el jugador local: ${jugadorLocal!.value.toString()}");
+    print(
+        "este es el detalle del jugador local: ${jugadorLocal!.value.detalle!.first.toString()}");
+    print(
+        "este es el time banks restantes: ${jugadorLocal!.value.detalle!.first.time_banks_restantes}");
+    if (jugadorLocal!.value.detalle!.first.time_banks_restantes != null) {
+      print(
+          "este es el time banks restantes: ${jugadorLocal!.value.detalle!.first.time_banks_restantes}");
+      Get.find<HomeVerticalController>().timeBanksRestantes =
+          jugadorLocal!.value.detalle!.first.time_banks_restantes ?? 0;
+    }
+
+    if (jugadorLocal!.value.detalle!.first.cartas!.isNotEmpty) {
+      datosOk.value = true;
+    }
+    if (jugadorLocal!.value.detalle!.first.es_turno == "1") {
+      print("es el turno del jugador");
+      if (esperando_dealer.value == false) {
+        print("es el turno del jugador");
+        Get.find<HomeVerticalController>().startTimer();
+      }
+    }
+    Get.find<HomeVerticalController>().recalcularSaldo();
+    Get.find<HomeVerticalController>().distribuirSaldoaFichas();
+    var sidePots = Get.find<HomeVerticalController>().sidePots;
+    sidePots.clear();
+    sidePots.addAll(
+      (response['sidePots'] as List<dynamic>? ?? [])
+          .where(
+            (pot) => (pot['eligible_players'] as List<dynamic>? ?? [])
+                .any((pl) => pl['user_id'] == jugadorLocal!.value.id),
+          )
+          .map((pot) => SidePot(
+                _toInt(pot['amount']),
+                (pot['eligible_players'] as List<dynamic>)
+                    .take(2)
+                    .map((pl) => pl['profile_photo_path'] as String)
+                    .toList(),
+              ))
+          .toList(),
+    );
+    // Auto-reveal community cards from match_updated snapshot.
+    // Compare incoming cards count vs current to flip only new ones.
+    final incomingCartas = (response["cartas_comunitarias"] as List<dynamic>?)
+        ?.map((x) => Carta.fromMap(x is Map<String, dynamic> ? x : {}))
+        .toList();
+    if (incomingCartas != null && incomingCartas.isNotEmpty) {
+      final prevCount = cartas_comunitarias.length;
+      final newCount = incomingCartas.length;
+      if (newCount > prevCount) {
+        cartas_comunitarias = incomingCartas;
+        if (prevCount == 0 && newCount >= 3) {
+          // Flop: flip first 3 cards
+          await Get.find<HomeVerticalController>()
+              .flipCardsInSequence([0, 1, 2]);
+        } else if (prevCount <= 3 && newCount == 4) {
+          // Turn: flip 4th card
+          await Get.find<HomeVerticalController>().flipNewCards([0, 1, 2, 3]);
+        } else if (prevCount <= 4 && newCount == 5) {
+          // River: flip 5th card
+          await Get.find<HomeVerticalController>()
+              .flipNewCards([0, 1, 2, 3, 4]);
+        }
+      }
+    }
+
+    update(["mesaVerde", "mesaGeneral", "pots"]);
+
+    update(["mesaVerde", "mesaGeneral"]);
+
+    // Detect esperando_ganador state from match_updated to show
+    // "Esperando decision de ganador" overlay on devices automatically.
+    if (partida.estadoPartida == "esperando_ganador") {
+      ronda_finalizada.value = true;
+      Get.find<HomeVerticalController>().pauseTimer();
+      update(["juego"]);
+    } else if (ronda_finalizada.value == true &&
+        partida.estadoPartida != "esperando_ganador") {
+      // Clear the overlay when partida moves out of esperando_ganador
+      ronda_finalizada.value = false;
+      update(["juego"]);
+    }
+
+    print("este es el estado de la partida ${partida.estadoPartida}");
+  }
+
+  Map<String, dynamic> _adaptarSnapshotMatchUpdated(
+      Map<String, dynamic> snapshot) {
+    final mesa = _asMap(snapshot["mesa"]);
+    final partida = _asMap(snapshot["partida"]);
+    final jugadoresSnapshot = _mezclarJugadoresPayload(
+      partida["jugadores"],
+      partida["jugadores_espera"],
+    );
+
+    final jugadoresAdaptados = jugadoresSnapshot.map((jugadorRaw) {
+      final jugador = _asMap(jugadorRaw);
+      final cartasPrivadas =
+          _asList(jugador["cartas_privadas"]).map((cartaRaw) {
+        final carta = _asMap(cartaRaw);
+        return {
+          "valor": carta["valor"]?.toString() ?? "",
+          "palo": carta["palo"]?.toString() ?? "",
+        };
+      }).toList();
+
+      return {
+        "id": _toInt(jugador["id"]),
+        "name": jugador["name"]?.toString() ?? "",
+        "username": jugador["username"]?.toString() ?? "",
+        "email": jugador["email"]?.toString() ?? "",
+        "saldo": (jugador["saldo"] ?? "0").toString(),
+        "estado_jugador": jugador["estado_jugador"]?.toString() ?? "",
+        "profile_photo_path": jugador["profile_photo_path"]?.toString() ??
+            jugador["avatar"]?.toString() ??
+            "",
+        "detalle": [
+          {
+            "id": _toInt(jugador["id"]),
+            "partida_id": _toInt(partida["id"]),
+            "user_id": _toInt(jugador["id"]),
+            "is_dealer": _boolToInt(jugador["is_dealer"]),
+            "is_small_blind": _boolToInt(jugador["is_small_blind"]),
+            "is_big_blind": _boolToInt(jugador["is_big_blind"]),
+            "monto_apuesta": (jugador["apuesta_partida"] ?? 0).toString(),
+            "posicion_jugador_en_silla":
+                (jugador["posicion_silla"] ?? 0).toString(),
+            "apuesta": (jugador["apuesta_ronda"] ?? 0).toString(),
+            "cartas": cartasPrivadas,
+            "es_turno": _boolToInt(jugador["es_turno"]).toString(),
+            "time_banks_restantes": _toInt(jugador["time_banks_restantes"]),
+            "estado_jugador": jugador["estado_jugador"]?.toString() ?? "",
+            "listo_siguiente_partida":
+                _boolToInt(jugador["listo_siguiente_partida"]),
+          }
+        ],
+      };
+    }).toList();
+
+    // Extract community cards from snapshot (flop/turn/river arrays)
+    final cartasComSnapshot = _asMap(partida["cartas_comunitarias"] is Map
+        ? partida["cartas_comunitarias"]
+        : {});
+    final List<Map<String, dynamic>> cartasComAdaptadas = [];
+    for (final roundName in ["flop", "turn", "river"]) {
+      final roundCards = _asList(cartasComSnapshot[roundName]);
+      for (final c in roundCards) {
+        final carta = _asMap(c);
+        cartasComAdaptadas.add({
+          "valor": carta["valor"]?.toString() ?? "",
+          "palo": carta["palo"]?.toString() ?? "",
+        });
+      }
+    }
+
+    final pozosSnapshot = _asList(partida["pozos"]);
+    final sidePots = pozosSnapshot.map((pozoRaw) {
+      final pozo = _asMap(pozoRaw);
+      final eligibleRaw = _asList(
+        pozo["eligible_players"] ?? pozo["elegible_players"],
+      );
+
+      final eligiblePlayers = eligibleRaw.map((playerRaw) {
+        final player = _asMap(playerRaw);
+        return {
+          "user_id": _toInt(player["user_id"]),
+          "profile_photo_path": player["profile_photo_path"]?.toString() ??
+              player["avatar"]?.toString() ??
+              "",
+        };
+      }).toList();
+
+      return {
+        "amount": _toInt(pozo["amount"] ?? pozo["monto"]),
+        "eligible_players": eligiblePlayers,
+      };
+    }).toList();
+
+    return {
+      "partida": {
+        "id": _toInt(partida["id"]),
+        "codigo": mesa["mesa_id"]?.toString() ?? "",
+        "monto_total_bote": (mesa["bote_total"] ?? 0).toString(),
+        "estado_partida": partida["estado_partida"]?.toString() ?? "",
+        "mesa_id": _toInt(partida["mesa_id"] ?? mesa["id"]),
+        "tipo_poker": mesa["modalidad"]?.toString() ?? "",
+        "estado_juego": partida["estado"]?.toString() ??
+            mesa["estado_mesa"]?.toString() ??
+            partida["estado_partida"]?.toString() ??
+            "",
+        "nombre_mesa": mesa["mesa_id"]?.toString() ?? "",
+        "tiempo_turno": (mesa["tiempo_turno"] ?? 0).toString(),
+        "time_bank": _toInt(mesa["time_bank"]),
+        "max_time_bank": _toInt(mesa["max_time_bank"]),
+      },
+      "jugadores": jugadoresAdaptados,
+      "nro_ronda": _mapearNroRonda(partida["ronda_actual"]),
+      "sidePots": sidePots,
+      "cartas_comunitarias": cartasComAdaptadas,
+    };
+  }
+
+  Map<String, dynamic> _asMap(dynamic value) {
+    if (value is Map<String, dynamic>) {
+      return value;
+    }
+    if (value is Map) {
+      return Map<String, dynamic>.from(value);
+    }
+    return <String, dynamic>{};
+  }
+
+  Map<String, dynamic> _decodeEventData(dynamic value) {
+    if (value is Map<String, dynamic>) {
+      return value;
+    }
+    if (value is Map) {
+      return Map<String, dynamic>.from(value);
+    }
+    if (value is String && value.isNotEmpty) {
+      try {
+        final dynamic decoded = json.decode(value);
+        return _asMap(decoded);
+      } catch (_) {
+        return <String, dynamic>{};
+      }
+    }
+    return <String, dynamic>{};
+  }
+
+  List<dynamic> _asList(dynamic value) {
+    if (value is List<dynamic>) {
+      return value;
+    }
+    if (value is List) {
+      return List<dynamic>.from(value);
+    }
+    return <dynamic>[];
+  }
+
+  List<dynamic> _mezclarJugadoresPayload(
+      dynamic activosRaw, dynamic esperaRaw) {
+    final activos = _asList(activosRaw);
+    final espera = _asList(esperaRaw);
+    if (espera.isEmpty) {
+      return activos;
+    }
+
+    final combinados = <dynamic>[...activos];
+    final idsExistentes = <String>{};
+    for (final item in activos) {
+      final jugador = _asMap(item);
+      final id = jugador["id"]?.toString();
+      if (id != null && id.isNotEmpty) {
+        idsExistentes.add(id);
+      }
+    }
+
+    for (final item in espera) {
+      final jugador = _asMap(item);
+      final id = jugador["id"]?.toString();
+      if (id == null || id.isEmpty || !idsExistentes.contains(id)) {
+        combinados.add(item);
+        if (id != null && id.isNotEmpty) {
+          idsExistentes.add(id);
+        }
+      }
+    }
+    return combinados;
+  }
+
+  int _toInt(dynamic value) {
+    if (value is int) {
+      return value;
+    }
+    return int.tryParse(value?.toString() ?? "") ?? 0;
+  }
+
+  int _boolToInt(dynamic value) {
+    if (value is bool) {
+      return value ? 1 : 0;
+    }
+    if (value is num) {
+      return value != 0 ? 1 : 0;
+    }
+    final text = value?.toString().toLowerCase();
+    return text == "1" || text == "true" ? 1 : 0;
+  }
+
+  int _mapearNroRonda(dynamic rondaActual) {
+    final ronda = rondaActual?.toString().toLowerCase() ?? "";
+    switch (ronda) {
+      case "preflop":
+        return 1;
+      case "flop":
+        return 2;
+      case "turn":
+        return 3;
+      case "river":
+        return 4;
+      default:
+        return _toInt(rondaActual);
     }
   }
 
@@ -291,7 +586,6 @@ class PusherController extends GetxController {
     }
     Get.find<HomeVerticalController>().apuestaMayor = apuestaMayor;
     update(["juego"]);
-
   }
 
   conectarCanal(String nameChannel) async {
@@ -400,12 +694,32 @@ class PusherController extends GetxController {
     jugadorLocal = jugador.obs;
     print(jugadorLocal!.value.name);
 
-    jugadorLocal = (jugadores
-        .firstWhere((element) => element.id == jugadorLocal!.value.id)).obs;
+    if (jugadores.isEmpty) {
+      _limpiarSillas();
+      update(["mesaVerde", "mesaGeneral"]);
+      return;
+    }
+
+    final local = jugadores
+        .where((element) => element.id == jugadorLocal!.value.id)
+        .toList();
+    if (local.isEmpty) {
+      print(
+          "[jugadores][local_not_found] local_id=${jugadorLocal!.value.id} jugadores=${jugadores.map((e) => e.id).toList()}");
+      _limpiarSillas();
+      for (var jugador in jugadores) {
+        final silla = jugador.detalle?.first.posicionJugadorEnSilla ?? "0";
+        asignarSilla(jugador, silla, jugadorLocal!);
+      }
+      return;
+    }
+
+    jugadorLocal = local.first.obs;
     int posicionSilla =
         int.parse(jugadorLocal!.value.detalle!.first.posicionJugadorEnSilla);
     jugadores =
         await ordenarSegunUsuario(jugadores, posicionSilla, jugadorLocal!);
+    _limpiarSillas();
 
     for (var jugador in jugadores) {
       int silla = int.parse(jugador.detalle!.first.posicionJugadorEnSilla);
@@ -416,6 +730,18 @@ class PusherController extends GetxController {
       }
       asignarSilla(jugador, silla.toString(), jugadorLocal!);
     }
+  }
+
+  void _limpiarSillas() {
+    jugador1 = null;
+    jugador2 = null;
+    jugador3 = null;
+    jugador4 = null;
+    jugador5 = null;
+    jugador6 = null;
+    jugador7 = null;
+    jugador8 = null;
+    jugador9 = null;
   }
 
   Future<List<Jugador>> ordenarSegunUsuario(List<Jugador> jugadores,

@@ -89,13 +89,104 @@ class HomeVerticalAgentPage extends StatelessWidget {
                             padding: EdgeInsets.all(10),
                             color: Colors.transparent,
                             child: Text(
-                              "La ronda fue finalizada esperando la decision del ganador",
+                              "Esperando decision de ganador",
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 30,
                                   fontWeight: FontWeight.bold),
                             )),
+                      ),
+                    ),
+                  if (_.pusherController.espera_siguiente_partida.isTrue)
+                    Container(
+                      width: double.infinity,
+                      height: double.infinity,
+                      color: Colors.black.withOpacity(.72),
+                      child: Center(
+                        child: Container(
+                          width: 520,
+                          margin: const EdgeInsets.symmetric(horizontal: 18),
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF1B1B1B),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: const Color(0xffF6B630),
+                              width: 2,
+                            ),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Image.asset('assets/images/logo_blanco.png',
+                                  width: 140),
+                              const SizedBox(height: 14),
+                              const Text(
+                                "Listo para la siguiente ronda?",
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                "${_.pusherController.ready_jugadores_listos.value}/${_.pusherController.ready_jugadores_totales.value} jugadores listos",
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Color(0xffF6B630),
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                "Inicio automatico en ${_.pusherController.ready_segundos_restantes.value}s",
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              SizedBox(
+                                width: double.infinity,
+                                child: ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xff4dd61d),
+                                    foregroundColor: Colors.white,
+                                    disabledBackgroundColor:
+                                        Colors.white.withOpacity(0.15),
+                                    disabledForegroundColor: Colors.white70,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(28),
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 12,
+                                    ),
+                                  ),
+                                  onPressed: _.pusherController
+                                          .ready_local_confirmado.value
+                                      ? null
+                                      : _.confirmarListoSiguientePartida,
+                                  child: Text(
+                                    _.pusherController.ready_local_confirmado
+                                            .value
+                                        ? "Listo confirmado"
+                                        : "Confirmar listo",
+                                    style: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   if (_.pusherController.esperando_dealer.isTrue)
@@ -2333,8 +2424,8 @@ class PlayerSeat extends StatelessWidget {
                       decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(50),
                           image: DecorationImage(
-                              image:
-                                  NetworkImage(buildImageUrl(jugador.profilePhotoPath)),
+                              image: NetworkImage(
+                                  buildImageUrl(jugador.profilePhotoPath)),
                               fit: BoxFit.cover),
                           border: Border.all(color: _.colorBorde, width: 2)),
                     ),
@@ -2815,8 +2906,8 @@ class CuadroVerde extends StatelessWidget {
                                                       .jugadorLocal !=
                                                   null)
                                               ? DecorationImage(
-                                                  image: NetworkImage(buildImageUrl(
-                                                      _
+                                                  image: NetworkImage(
+                                                      buildImageUrl(_
                                                           .pusherController
                                                           .jugadorLocal!
                                                           .value
@@ -3059,7 +3150,8 @@ class _SidePotCard extends StatelessWidget {
                 padding: EdgeInsets.only(left: i == 0 ? 0 : 6),
                 child: CircleAvatar(
                   radius: 11,
-                  backgroundImage: NetworkImage(buildImageUrl(pot.avatarUrls[i])),
+                  backgroundImage:
+                      NetworkImage(buildImageUrl(pot.avatarUrls[i])),
                 ),
               ),
             ),
@@ -3069,8 +3161,8 @@ class _SidePotCard extends StatelessWidget {
 }
 
 class _CartaJugador extends StatelessWidget {
-  String palo;
-  String valor;
+  final String palo;
+  final String valor;
 
   _CartaJugador({
     required this.palo,
@@ -3082,23 +3174,43 @@ class _CartaJugador extends StatelessWidget {
   Widget build(BuildContext context) {
     Suit suit = Suit.clubs;
     CardValue cardValue = CardValue.two;
-    print("palo: $palo");
-    print("valor: $valor");
-    switch (palo) {
+
+    final normalizedSuit = palo
+        .trim()
+        .toLowerCase()
+        .replaceAll("á", "a")
+        .replaceAll("é", "e")
+        .replaceAll("í", "i")
+        .replaceAll("ó", "o")
+        .replaceAll("ú", "u");
+    switch (normalizedSuit) {
       case "corazon":
+      case "corazones":
+      case "heart":
+      case "hearts":
         suit = Suit.hearts;
         break;
       case "diamante":
+      case "diamantes":
+      case "diamond":
+      case "diamonds":
         suit = Suit.diamonds;
         break;
       case "trebol":
+      case "treboles":
+      case "club":
+      case "clubs":
         suit = Suit.clubs;
         break;
       case "pica":
+      case "picas":
+      case "spade":
+      case "spades":
         suit = Suit.spades;
         break;
     }
-    switch (valor) {
+    final normalizedValue = valor.trim().toUpperCase();
+    switch (normalizedValue) {
       case "2":
         cardValue = CardValue.two;
         break;

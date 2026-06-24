@@ -17,10 +17,38 @@ class HomeAPI {
   final Dio _dio = Get.find<Dio>();
   final _storage = Get.find<FlutterSecureStorage>();
 
+  Future<String> _getCodigoDispositivo() async {
+    final DeviceInfoPlugin deviceInfo = DeviceInfoPlugin();
+
+    try {
+      if (GetPlatform.isAndroid) {
+        final AndroidDeviceInfo androidInfo = await deviceInfo.androidInfo;
+        if (!androidInfo.isPhysicalDevice) {
+          const key = "emulator_device_id";
+          String? emuId = await _storage.read(key: key);
+          if (emuId == null || emuId.isEmpty) {
+            emuId =
+                "emu-${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 31)}";
+            await _storage.write(key: key, value: emuId);
+          }
+          return emuId;
+        }
+        return androidInfo.id;
+      }
+
+      if (GetPlatform.isIOS) {
+        final IosDeviceInfo iosInfo = await deviceInfo.iosInfo;
+        return iosInfo.identifierForVendor ?? iosInfo.utsname.machine;
+      }
+    } catch (e) {
+      print("error al obtener codigo_dispositivo: $e");
+    }
+
+    return "unknown-device";
+  }
+
   Future<RequestLogin> iniciarSesion(String userName, String password) async {
-    DeviceInfoPlugin deviceInfo = DeviceInfoPlugin();
-    AndroidDeviceInfo androidInfo = await deviceInfo.androidInfo;
-    String codigoDispositivo = androidInfo.id;
+    String codigoDispositivo = await _getCodigoDispositivo();
     try {
       final Response response = await _dio.post('/login', data: {
         "usuario": userName,
@@ -32,7 +60,7 @@ class HomeAPI {
     } on DioException catch (e) {
       print("error al iniciar sesion dio");
       print(e);
-      return RequestLogin.fromJson(e.toString());
+      rethrow;
     }
   }
 
@@ -42,10 +70,7 @@ class HomeAPI {
       'Accept': 'application/json',
       'Authorization': 'No Auth',
     };
-    DeviceInfoPlugin deviceInfo = DeviceInfoPlugin();
-    AndroidDeviceInfo androidInfo = await deviceInfo.androidInfo;
-    //add a 1 to the id
-    String codigoDispositivo = androidInfo.id;
+    String codigoDispositivo = await _getCodigoDispositivo();
     print("codigoDispositivo: $codigoDispositivo");
     try {
       print("vincularDispositivo4");
@@ -132,6 +157,86 @@ class HomeAPI {
     }
   }
 
+  Future<Requestapuesta> accion({
+    required String mesa_id,
+    required String partida_id,
+    String? jugador_id,
+    required String accion,
+    String? monto,
+    Map<String, dynamic>? metadata,
+  }) async {
+    try {
+      final String? tokenf = await _readBearerToken();
+      if (tokenf == null || tokenf.isEmpty) {
+        return Requestapuesta(
+          status: "error",
+          code: 401,
+          message: "Sesión no válida para ejecutar acción.",
+        );
+      }
+      _dio.options.headers = {
+        'Accept': 'application/json',
+        'Authorization': 'Bearer $tokenf',
+      };
+
+      final data = <String, dynamic>{
+        "mesa_id": int.tryParse(mesa_id) ?? mesa_id,
+        "partida_id": int.tryParse(partida_id) ?? partida_id,
+        "accion": accion,
+        "metadata": metadata ?? <String, dynamic>{},
+      };
+
+      if (jugador_id != null && jugador_id.isNotEmpty) {
+        data["jugador_id"] = int.tryParse(jugador_id) ?? jugador_id;
+      }
+
+      if (monto != null && monto.trim().isNotEmpty) {
+        data["monto"] = num.tryParse(monto.trim()) ?? monto;
+      }
+
+      // TODO(compat-rollout): temporary logging for unified /accion rollout verification.
+      print("[compat-rollout][flutter][accion][request] $data");
+
+      final Response response = await _dio.post('/accion', data: data);
+      final body = _toMap(response.data);
+      final bool success = body["success"] == true ||
+          (body["status"]?.toString().toLowerCase() == "success");
+      final int code = _toInt(body["code"]) ?? response.statusCode ?? 200;
+      final String message = body["message"]?.toString() ??
+          (success
+              ? "Acción procesada correctamente."
+              : "Error al ejecutar acción.");
+
+      // TODO(compat-rollout): temporary logging for unified /accion rollout verification.
+      print(
+          "[compat-rollout][flutter][accion][response] success=$success code=$code accion=$accion");
+
+      return Requestapuesta(
+        status: success ? "success" : "error",
+        code: code,
+        message: message,
+      );
+    } on DioException catch (e) {
+      final body = _toMap(e.response?.data);
+      // TODO(compat-rollout): temporary logging for unified /accion rollout verification.
+      print(
+          "[compat-rollout][flutter][accion][error] status=${e.response?.statusCode} message=${body["message"] ?? body["error"] ?? e.message}");
+      return Requestapuesta(
+        status: "error",
+        code: e.response?.statusCode ?? _toInt(body["code"]) ?? 500,
+        message: body["message"]?.toString() ??
+            body["error"]?.toString() ??
+            "Error al ejecutar acción",
+      );
+    } catch (e) {
+      return Requestapuesta(
+        status: "error",
+        code: 500,
+        message: "Error al ejecutar acción",
+      );
+    }
+  }
+
   Future<RequestGenerico> usarTimeBank(String partida_id) async {
     try {
       String? token = await _storage.read(key: 'token');
@@ -199,11 +304,10 @@ class HomeAPI {
 
   Future<RequestGenerico> verificarVinculacion() async {
     try {
-      DeviceInfoPlugin deviceInfo = DeviceInfoPlugin();
-      AndroidDeviceInfo androidInfo = await deviceInfo.androidInfo;
+      String codigoDispositivo = await _getCodigoDispositivo();
       final Response response =
           await _dio.post('/verificar_vinculacion', data: {
-        'codigo_dispositivo': androidInfo.id,
+        'codigo_dispositivo': codigoDispositivo,
       });
       return RequestGenerico.fromJson(response.data);
     } on DioException catch (e) {
@@ -212,6 +316,16 @@ class HomeAPI {
         status: 'error',
         code: '500',
         message: 'Error al verificar vinculacion',
+        data: false,
+      );
+      return requestGenerico;
+    } catch (e) {
+      print(e);
+      RequestGenerico requestGenerico = RequestGenerico(
+        status: 'error',
+        code: '500',
+        message: 'Error al verificar vinculacion',
+        data: false,
       );
       return requestGenerico;
     }
@@ -276,5 +390,51 @@ class HomeAPI {
       print(e);
       return false;
     }
+  }
+
+  Map<String, dynamic> _toMap(dynamic value) {
+    if (value is Map<String, dynamic>) {
+      return value;
+    }
+    if (value is Map) {
+      return Map<String, dynamic>.from(value);
+    }
+    if (value is String && value.isNotEmpty) {
+      try {
+        final decoded = json.decode(value);
+        if (decoded is Map<String, dynamic>) {
+          return decoded;
+        }
+        if (decoded is Map) {
+          return Map<String, dynamic>.from(decoded);
+        }
+      } catch (_) {
+        return <String, dynamic>{};
+      }
+    }
+    return <String, dynamic>{};
+  }
+
+  int? _toInt(dynamic value) {
+    if (value is int) {
+      return value;
+    }
+    return int.tryParse(value?.toString() ?? "");
+  }
+
+  Future<String?> _readBearerToken() async {
+    final String? token = await _storage.read(key: "token");
+    if (token == null || token.isEmpty) {
+      return null;
+    }
+    try {
+      final dynamic decoded = json.decode(token);
+      if (decoded is String && decoded.isNotEmpty) {
+        return decoded;
+      }
+    } catch (_) {
+      // Token can be stored as a raw string in legacy flows.
+    }
+    return token;
   }
 }

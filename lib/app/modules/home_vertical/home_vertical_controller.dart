@@ -5,7 +5,6 @@ import 'dart:ffi';
 import 'package:com.dima.digixpoker/app/data/models/Jugador.dart';
 import 'package:com.dima.digixpoker/app/data/models/Partida.dart';
 import 'package:com.dima.digixpoker/app/data/models/RequestApuesta.dart';
-import 'package:com.dima.digixpoker/app/data/models/RequestGenerico.dart';
 import 'package:com.dima.digixpoker/app/data/models/RequestInfoMesa.dart';
 import 'package:com.dima.digixpoker/app/data/models/RequestLogout.dart';
 import 'package:com.dima.digixpoker/app/data/models/SidePots.dart';
@@ -35,16 +34,12 @@ class HomeVerticalController extends GetxController {
   var en_espera = true.obs;
   RxList<SidePot> sidePots = <SidePot>[].obs;
 
-
-
   List<FlipCardController> flipCardControllers =
       List<FlipCardController>.generate(
     5,
     (_) => FlipCardController(),
   );
   var flippedCards = List<bool>.filled(5, false).obs;
-
-
 
   void setAllCardsToFalse() {
     for (int i = 0; i < 5; i++) {
@@ -79,21 +74,24 @@ class HomeVerticalController extends GetxController {
   // Flip specific cards in sequence, resetting them first if any are already flipped
   Future<void> flipCardsInSequence(List<int> cardIndices) async {
     // Check if any of the target cards are already flipped
-    bool anyFlipped = cardIndices.any((i) => i >= 0 && i < 5 && flippedCards[i]);
-    
+    bool anyFlipped =
+        cardIndices.any((i) => i >= 0 && i < 5 && flippedCards[i]);
+
     // If any are flipped, reset all the target cards first
     if (anyFlipped) {
       resetSpecificCards(cardIndices);
-      await Future.delayed(Duration(milliseconds: 1000)); // Wait for reset animation
+      await Future.delayed(
+          Duration(milliseconds: 1000)); // Wait for reset animation
     }
-    
+
     // Now flip each card in sequence
     for (int i in cardIndices) {
       if (i >= 0 && i < 5 && !flippedCards[i]) {
         flipCardControllers[i].flipcard(); // Trigger the flip animation
         flippedCards[i] = true; // Update the internal state
         update(["mesaGeneral"]); // Ensure UI updates
-        await Future.delayed(Duration(milliseconds: 1500)); // Wait between each card
+        await Future.delayed(
+            Duration(milliseconds: 1500)); // Wait between each card
       }
     }
   }
@@ -105,7 +103,8 @@ class HomeVerticalController extends GetxController {
         flipCardControllers[i].flipcard(); // Trigger the flip animation
         flippedCards[i] = true; // Update the internal state
         update(["mesaGeneral"]); // Ensure UI updates
-        await Future.delayed(Duration(milliseconds: 1500)); // Wait between each card
+        await Future.delayed(
+            Duration(milliseconds: 1500)); // Wait between each card
       }
     }
   }
@@ -199,6 +198,42 @@ class HomeVerticalController extends GetxController {
   int vista = 2;
 
   int apuestaMayor = 0;
+
+  void _closeDialogIfOpen() {
+    if (Get.isDialogOpen != true) {
+      return;
+    }
+
+    final overlayContext = Get.overlayContext;
+    if (overlayContext == null) {
+      return;
+    }
+
+    try {
+      final navigator = Navigator.of(overlayContext, rootNavigator: true);
+      if (navigator.canPop()) {
+        navigator.pop();
+      }
+    } catch (e) {
+      debugPrint("[HomeVerticalController] _closeDialogIfOpen error: $e");
+    }
+  }
+
+  void _showErrorFeedback(String message) {
+    if (Get.overlayContext == null) {
+      debugPrint("[HomeVerticalController] Error: $message");
+      return;
+    }
+
+    Get.snackbar(
+      "Error",
+      message,
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: Colors.red,
+      colorText: Colors.white,
+    );
+  }
+
   @override
   void onInit() async {
     print("se ejecuta onInit home vertical controller");
@@ -214,6 +249,7 @@ class HomeVerticalController extends GetxController {
     determinarTotales();
     update(["fichas"]);
   }
+
   String demoAvatar(int i) => 'https://i.pravatar.cc/80?img=$i';
 
   void startTimer() {
@@ -253,7 +289,7 @@ class HomeVerticalController extends GetxController {
   void startNewRoundCountdown() {
     pusherController.nueva_ronda_iniciando.value = true;
     pusherController.countdown_ronda.value = 5;
-    
+
     Timer.periodic(Duration(seconds: 1), (timer) {
       if (pusherController.countdown_ronda.value > 1) {
         pusherController.countdown_ronda.value--;
@@ -315,8 +351,10 @@ class HomeVerticalController extends GetxController {
         barrierColor: Colors.black.withOpacity(0.8),
       );
       //call api
-      RequestGenerico request =
-          await repository.usarTimeBank(partida!.id.toString());
+      Requestapuesta request = await _ejecutarAccionUnificada(
+        accion: "usar_timebank",
+        monto: "0",
+      );
       if (request.status == "success") {
         initializeTiempoTurno("20.0");
         await getInfoMesa();
@@ -448,7 +486,7 @@ class HomeVerticalController extends GetxController {
   }
 
   distribuirSaldoaFichas() {
-    //reset all the fichas first 
+    //reset all the fichas first
     ficha1.cantFichas = 0;
     ficha2.cantFichas = 0;
     ficha3.cantFichas = 0;
@@ -630,7 +668,7 @@ class HomeVerticalController extends GetxController {
         return;
       }
       print("llega linea 528");
-      if(totalApuesta == apuestaMayor){
+      if (totalApuesta == apuestaMayor) {
         mostrarMensaje("Apuesta Ejecutada", call);
         recalcularSaldo();
         update(["mesaVerde"]);
@@ -861,29 +899,22 @@ class HomeVerticalController extends GetxController {
         print("Code: ${response.code}");
         print("Error: ${response.message}");
         // If an error occurs, close the dialog and show the snackbar
-        Get.back();
-        Get.snackbar(
-          "Error",
-          response.message,
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
-        );
+        _closeDialogIfOpen();
+        _showErrorFeedback(response.message);
       } else {
         limpiarFichaLista();
         determinarTotales();
         getInfoMesa();
 
         // If successful, update the dialog to show the success message and actions
-        Get.back();
+        _closeDialogIfOpen();
 
         Get.dialog(
           AlertDialog(
             actions: [
               ElevatedButton(
                 onPressed: () {
-
-                  Get.back();
+                  _closeDialogIfOpen();
                   getInfoMesa(); // Call GetInfoMesa
                 },
                 child: const Text("Cerrar"),
@@ -916,53 +947,76 @@ class HomeVerticalController extends GetxController {
               ),
             ),
           ),
-          barrierDismissible: false,
+          barrierDismissible: true,
           barrierColor: Colors.black.withOpacity(0.8),
         );
       }
     } catch (e) {
       // Handle unexpected errors
-      Get.back();
-      Get.snackbar(
-        "Error",
-        "Ha ocurrido un error inesperado.",
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
+      _closeDialogIfOpen();
+      _showErrorFeedback("Ha ocurrido un error inesperado.");
     }
   }
 
   String getSuit(String palo) {
-    switch (palo) {
+    final normalized = palo
+        .trim()
+        .toLowerCase()
+        .replaceAll("á", "a")
+        .replaceAll("é", "e")
+        .replaceAll("í", "i")
+        .replaceAll("ó", "o")
+        .replaceAll("ú", "u");
+    switch (normalized) {
+      case "corazon":
       case "corazones":
+      case "heart":
+      case "hearts":
         return "♥";
+      case "diamante":
       case "diamantes":
+      case "diamond":
+      case "diamonds":
         return "♦";
+      case "pica":
       case "picas":
+      case "spade":
+      case "spades":
         return "♠";
+      case "trebol":
       case "treboles":
+      case "club":
+      case "clubs":
         return "♣";
       default:
         return "";
     }
   }
 
+  Future<Requestapuesta> _ejecutarAccionUnificada({
+    required String accion,
+    required String monto,
+  }) {
+    return repository.accion(
+      mesa_id: partida!.mesaId.toString(),
+      partida_id: partida!.id.toString(),
+      jugador_id: pusherController.jugadorLocal?.value.id.toString(),
+      accion: accion,
+      monto: monto,
+      metadata: const <String, dynamic>{},
+    );
+  }
+
   Future<Requestapuesta> allIn() async {
-    String PartidaId = partida!.id.toString();
-    String RondaId = ronda!;
     String valor_ficha = totalFichas.toString();
-    String accion_jugador = "all_in";
-    Requestapuesta requestapuesta = await repository.apostar(
-        valor_ficha, PartidaId, RondaId, accion_jugador);
+    Requestapuesta requestapuesta = await _ejecutarAccionUnificada(
+      accion: "all_in",
+      monto: valor_ficha,
+    );
     return requestapuesta;
   }
 
   Future<Requestapuesta> call() async {
-    initializeTiempoTurno(partida!.tiempoTurno);
-    _timer!.cancel();
-    String PartidaId = partida!.id.toString();
-    String RondaId = ronda!;
     String valor_ficha = (apuestaMayor -
             (num.tryParse(pusherController
                     .jugadorLocal!.value.detalle!.first.apuesta) ??
@@ -971,37 +1025,41 @@ class HomeVerticalController extends GetxController {
     print(pusherController.jugadorLocal!.value.detalle!.first.apuesta);
     print(apuestaMayor);
     print(valor_ficha);
-    String accion_jugador = "igualar";
-    Requestapuesta requestapuesta = await repository.apostar(
-        valor_ficha, PartidaId, RondaId, accion_jugador);
+    Requestapuesta requestapuesta = await _ejecutarAccionUnificada(
+      accion: "call",
+      monto: valor_ficha,
+    );
+    if (requestapuesta.status == "success") {
+      initializeTiempoTurno(partida!.tiempoTurno);
+      _timer?.cancel();
+    }
     getInfoMesa();
     return requestapuesta;
   }
 
   Future<Requestapuesta> fold() async {
-    initializeTiempoTurno(partida!.tiempoTurno);
-    _timer!.cancel();
-    String PartidaId = partida!.id.toString();
-    String RondaId = ronda!;
-    String valor_ficha = totalFichas.toString();
-    String accion_jugador = "retirarse";
-    Requestapuesta requestapuesta = await repository.apostar(
-        valor_ficha, PartidaId, RondaId, accion_jugador);
+    Requestapuesta requestapuesta = await _ejecutarAccionUnificada(
+      accion: "fold",
+      monto: "0",
+    );
+    if (requestapuesta.status == "success") {
+      initializeTiempoTurno(partida!.tiempoTurno);
+      _timer?.cancel();
+    }
     getInfoMesa();
 
     return requestapuesta;
   }
 
   Future<Requestapuesta> check() async {
-    initializeTiempoTurno(partida!.tiempoTurno);
-    _timer!.cancel();
-
-    String PartidaId = partida!.id.toString();
-    String RondaId = ronda!;
-    String valor_ficha = "0";
-    String accion_jugador = "pasar";
-    Requestapuesta requestapuesta = await repository.apostar(
-        valor_ficha, PartidaId, RondaId, accion_jugador);
+    Requestapuesta requestapuesta = await _ejecutarAccionUnificada(
+      accion: "check",
+      monto: "0",
+    );
+    if (requestapuesta.status == "success") {
+      initializeTiempoTurno(partida!.tiempoTurno);
+      _timer?.cancel();
+    }
     getInfoMesa();
 
     return requestapuesta;
@@ -1011,16 +1069,15 @@ class HomeVerticalController extends GetxController {
     pauseTimer();
     // initializeTiempoTurno(partida!.tiempoTurno);
     // _timer!.cancel();
-    String PartidaId = partida!.id.toString();
-    String RondaId = ronda!;
     String valor_ficha = (totalApuesta).toString();
-    String accion_jugador = "subir";
-    Requestapuesta requestapuesta = await repository.apostar(
-        valor_ficha, PartidaId, RondaId, accion_jugador);
+    Requestapuesta requestapuesta = await _ejecutarAccionUnificada(
+      accion: "raise",
+      monto: valor_ficha,
+    );
     if (requestapuesta.status == "success") {
       initializeTiempoTurno(partida!.tiempoTurno);
       _timer!.cancel();
-    } 
+    }
     getInfoMesa();
     print("requestapuesta: ${requestapuesta}");
     return requestapuesta;

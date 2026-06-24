@@ -16,74 +16,105 @@ class SplashController extends GetxController {
   void onInit() async {
     cargandodatos = true;
     update(["splash"]);
-    await verificarDatos();
+    try {
+      await verificarDatos();
+    } catch (e, st) {
+      print('[SplashController] verificarDatos failed: $e');
+      print(st);
+      Get.offAllNamed(AppRoutes.VINCULAR_DISPOSITIVO);
+    }
     cargandodatos = false;
     update(["splash"]);
     super.onInit();
   }
 
+  bool _asBool(dynamic value) {
+    if (value is bool) return value;
+    if (value is num) return value != 0;
+    if (value is String) {
+      final normalized = value.trim().toLowerCase();
+      return normalized == "true" ||
+          normalized == "1" ||
+          normalized == "si" ||
+          normalized == "yes";
+    }
+    return false;
+  }
+
   verificarDatos() async {
     print('[SplashController] verificarDatos: start');
-    String? usuario = await _storage.read(key: "jugador").toString();
+    String? usuario = await _storage.read(key: "jugador");
     String? vinculado = await _storage.read(key: "vinculacion");
     String? token = await _storage.read(key: "token");
     print("vinculado: ${vinculado}");
     print("jugador: ${usuario}");
     print("token: ${token}");
-    print('[SplashController] Storage read -> vinculado=$vinculado, jugador=$usuario, tokenIsNull=${token == null}');
-    print('[SplashController] Evaluating no-local-vinculacion path (code compares literal). vinculado=$vinculado');
-    if(vinculado == null || vinculado == "false" || vinculado == "no"){
-      print('[SplashController] Calling homeRepository.verificarVinculacion() because no local flag.');
+    print(
+        '[SplashController] Storage read -> vinculado=$vinculado, jugador=$usuario, tokenIsNull=${token == null}');
+    print(
+        '[SplashController] Evaluating no-local-vinculacion path (code compares literal). vinculado=$vinculado');
+    if (vinculado == null || vinculado == "false" || vinculado == "no") {
+      print(
+          '[SplashController] Calling homeRepository.verificarVinculacion() because no local flag.');
       RequestGenerico response = await homeRepository.verificarVinculacion();
-      print('[SplashController] verificarVinculacion.data=${response.data} (no-local flag)');
-      if(response.data && token != null){
+      final bool serverVinculado = _asBool(response.data);
+      print(
+          '[SplashController] verificarVinculacion.data=${response.data} (no-local flag)');
+      if (token != null && serverVinculado) {
         await _storage.write(key: "token", value: token);
-        print('[SplashController] Vinculado OK and token present -> navigating to HOME_VERTICAL_AGENT');
+        print(
+            '[SplashController] Vinculado OK and token present -> navigating to HOME_VERTICAL_AGENT');
         Get.offAllNamed(AppRoutes.HOME_VERTICAL_AGENT);
         return;
-      } else if(response.data && token == null){
+      } else if (serverVinculado && token == null) {
         await _storage.write(key: "token", value: token);
-        print('[SplashController] Vinculado OK but no token -> navigating to LOGIN');
+        print(
+            '[SplashController] Vinculado OK but no token -> navigating to LOGIN');
         Get.offAllNamed(AppRoutes.LOGIN);
         return;
-      }else{
-        print('[SplashController] No vinculado (server) -> navigating to VINCULAR_DISPOSITIVO');
+      } else {
+        print(
+            '[SplashController] No vinculado (server) -> navigating to VINCULAR_DISPOSITIVO');
         Get.offAllNamed(AppRoutes.VINCULAR_DISPOSITIVO);
         return;
       }
-    }
-    else if(vinculado == "true" || vinculado == "si"){
+    } else if (vinculado == "true" || vinculado == "si") {
       //verify it is vinculated
-      print('[SplashController] Local vinculado==true -> verifying with server');
+      print(
+          '[SplashController] Local vinculado==true -> verifying with server');
       RequestGenerico response = await homeRepository.verificarVinculacion();
-      print('[SplashController] verificarVinculacion.data=${response.data} (local true)');
-      if(response.data){
+      final bool serverVinculado = _asBool(response.data);
+      print(
+          '[SplashController] verificarVinculacion.data=${response.data} (local true)');
+      if (serverVinculado) {
         //check if it has a token
-        if(token != null){
+        if (token != null) {
           print('[SplashController] Token present -> verifying token');
-          bool responseToken= await homeRepository.verificarToken();
+          bool responseToken = await homeRepository.verificarToken();
           print('[SplashController] verificarToken=$responseToken');
-          if(responseToken){
-            print('[SplashController] Token valid -> navigating to HOME_VERTICAL_AGENT');
+          if (responseToken) {
+            print(
+                '[SplashController] Token valid -> navigating to HOME_VERTICAL_AGENT');
             Get.offAllNamed(AppRoutes.HOME_VERTICAL_AGENT);
             return;
-          }else{
-            print('[SplashController] Token invalid/expired -> navigating to LOGIN');
+          } else {
+            print(
+                '[SplashController] Token invalid/expired -> navigating to LOGIN');
             Get.offAllNamed(AppRoutes.LOGIN);
             return;
           }
-        }else{
+        } else {
           print('[SplashController] No token present -> navigating to LOGIN');
           Get.offAllNamed(AppRoutes.LOGIN);
           return;
         }
-      }else{
-        print('[SplashController] Server says not vinculado -> navigating to VINCULAR_DISPOSITIVO');
+      } else {
+        print(
+            '[SplashController] Server says not vinculado -> navigating to VINCULAR_DISPOSITIVO');
         Get.offAllNamed(AppRoutes.VINCULAR_DISPOSITIVO);
         return;
-      }      
-    }
-    else if(vinculado == "false" || vinculado == "no"){
+      }
+    } else if (vinculado == "false" || vinculado == "no") {
       Get.offAllNamed(AppRoutes.VINCULAR_DISPOSITIVO);
       return;
     }
@@ -95,7 +126,7 @@ class SplashController extends GetxController {
     // String codigoMesa = await getCodigoMesa();
     // print("codigoMesa: ${codigoMesa}");
     // RequestGenerico response = await homeRepository.emitirEventoMesaAgente(codigoMesa);
-    
+
     // Get.offAllNamed(AppRoutes.HOME_VERTICAL_AGENT);
     //   } else {
 
@@ -111,7 +142,7 @@ class SplashController extends GetxController {
     // String codigoMesa = await getCodigoMesa();
     // print("codigoMesa: ${codigoMesa}");
     // RequestGenerico response = await homeRepository.emitirEventoMesaAgente(codigoMesa);
-    
+
     // Get.offAllNamed(AppRoutes.HOME_VERTICAL_AGENT);
   }
 

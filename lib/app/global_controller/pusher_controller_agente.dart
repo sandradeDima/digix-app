@@ -98,22 +98,51 @@ class PusherControllerAgente extends GetxController {
     developer.log("evento agenteeeeeeeeeeeeeeeeeee");
     developer.log(event.toString());
 
-    if (event.eventName == "actualizar-juego") {
+    if (event.eventName == "actualizar-juego" ||
+        event.eventName == "match_updated") {
       developer.log(
-          "llega evento actualizar-juego 222222222222222222222222222222222");
-      Map<String, dynamic> response = json.decode(event.data);
-      developer.log("response: $response");
-      agenteResponse = AgentResponse.fromMap(response);
-      developer.log("agenteResponse: $agenteResponse");
-      if (agenteResponse != null) {
-        mesa = agenteResponse?.mesa;
-        partida = agenteResponse?.partida;
-        developer.log("mesa: $mesa");
-        developer.log("partida: $partida");
-        if (Get.isRegistered<HomeVerticalAgentController>()) {
-          // ignore: unawaited_futures
-          Get.find<HomeVerticalAgentController>()
-              .applyAgentResponse(agenteResponse!);
+          "llega evento actualizar-juego/match_updated 222222222222222222222222222222222");
+      if (event.eventName == "match_updated") {
+        // TODO(compat-rollout): temporary logging for unified match_updated rollout.
+        developer.log("[compat-rollout][flutter][match_updated][incoming]");
+      }
+      try {
+        final Map<String, dynamic> payload = _decodeEventData(event.data);
+        if (event.eventName == "match_updated") {
+          developer.log(
+              "[compat-rollout][flutter][match_updated][payload] mesa_id=${payload["mesa_id"]}");
+        }
+        final Map<String, dynamic> response = _extractSnapshotForApply(payload);
+        if (!_isValidSnapshot(response)) {
+          developer.log(
+              "[compat-rollout][flutter][snapshot][invalid_ignored] event=${event.eventName}");
+          return;
+        }
+        developer.log("response: $response");
+        agenteResponse = AgentResponse.fromMap(response);
+        developer.log("agenteResponse: $agenteResponse");
+        if (agenteResponse != null) {
+          mesa = agenteResponse?.mesa;
+          partida = agenteResponse?.partida;
+          developer.log("mesa: $mesa");
+          developer.log("partida: $partida");
+          if (Get.isRegistered<HomeVerticalAgentController>()) {
+            // ignore: unawaited_futures
+            Get.find<HomeVerticalAgentController>()
+                .applyAgentResponse(agenteResponse!);
+          }
+          if (event.eventName == "match_updated") {
+            developer
+                .log("[compat-rollout][flutter][match_updated][apply][ok]");
+          }
+        } else if (event.eventName == "match_updated") {
+          developer.log(
+              "[compat-rollout][flutter][match_updated][apply][fail] empty_response");
+        }
+      } catch (e) {
+        if (event.eventName == "match_updated") {
+          developer
+              .log("[compat-rollout][flutter][match_updated][apply][fail] $e");
         }
       }
     }
@@ -127,5 +156,76 @@ class PusherControllerAgente extends GetxController {
             .handleUsuarioLogueado(response["datos"]);
       }
     }
+  }
+
+  Map<String, dynamic> _extractSnapshotForApply(Map<String, dynamic> payload) {
+    final dynamic snapshot = payload["snapshot"] ?? payload["datos"] ?? payload;
+    if (snapshot is Map<String, dynamic>) {
+      return snapshot;
+    }
+    if (snapshot is Map) {
+      return Map<String, dynamic>.from(snapshot);
+    }
+    return payload;
+  }
+
+  bool _isValidSnapshot(Map<String, dynamic> snapshot) {
+    if (snapshot.isEmpty) {
+      return false;
+    }
+    final mesa = _asMap(snapshot["mesa"]);
+    final partida = _asMap(snapshot["partida"]);
+    if (mesa.isEmpty || partida.isEmpty) {
+      return false;
+    }
+    final int mesaId = _toInt(mesa["id"]);
+    final int partidaId = _toInt(partida["id"]);
+    if (mesaId <= 0 || partidaId <= 0) {
+      return false;
+    }
+    return true;
+  }
+
+  Map<String, dynamic> _decodeEventData(dynamic value) {
+    if (value is Map<String, dynamic>) {
+      return value;
+    }
+    if (value is Map) {
+      return Map<String, dynamic>.from(value);
+    }
+    if (value is String && value.isNotEmpty) {
+      try {
+        final dynamic decoded = json.decode(value);
+        if (decoded is Map<String, dynamic>) {
+          return decoded;
+        }
+        if (decoded is Map) {
+          return Map<String, dynamic>.from(decoded);
+        }
+      } catch (_) {
+        return <String, dynamic>{};
+      }
+    }
+    return <String, dynamic>{};
+  }
+
+  Map<String, dynamic> _asMap(dynamic value) {
+    if (value is Map<String, dynamic>) {
+      return value;
+    }
+    if (value is Map) {
+      return Map<String, dynamic>.from(value);
+    }
+    return <String, dynamic>{};
+  }
+
+  int _toInt(dynamic value) {
+    if (value is int) {
+      return value;
+    }
+    if (value is double) {
+      return value.toInt();
+    }
+    return int.tryParse(value?.toString() ?? '') ?? 0;
   }
 }

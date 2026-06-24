@@ -7,7 +7,6 @@ import 'package:com.dima.digixpoker/app/data/models/Carta.dart' as legacy_carta;
 import 'package:com.dima.digixpoker/app/data/models/Jugador.dart';
 import 'package:com.dima.digixpoker/app/data/models/Partida.dart';
 import 'package:com.dima.digixpoker/app/data/models/RequestApuesta.dart';
-import 'package:com.dima.digixpoker/app/data/models/RequestGenerico.dart';
 import 'package:com.dima.digixpoker/app/data/models/RequestLogout.dart';
 import 'package:com.dima.digixpoker/app/data/models/SidePots.dart';
 import 'package:com.dima.digixpoker/app/data/repositories/home_repository.dart';
@@ -35,6 +34,12 @@ class HomeVerticalAgentController extends GetxController {
   var tiempoRestante = 0.0.obs;
   int? timeBanksRestantes;
   Timer? _timer;
+  Timer? _readyPhaseTimer;
+  Timer? _actionLoadingFailSafeTimer;
+  bool _readyPhaseResolveInFlight = false;
+  bool _readyPhaseReadyInFlight = false;
+  bool _accionConLoadingEnCurso = false;
+  DateTime? _lastReadyResolveAt;
   Partida? partida;
   String? ronda;
   var en_espera = true.obs;
@@ -46,83 +51,222 @@ class HomeVerticalAgentController extends GetxController {
     (_) => FlipCardController(),
   );
   var flippedCards = List<bool>.filled(5, false).obs;
+  Future<void> _communityCardQueue = Future<void>.value();
+  int _lastCommunityVisibleTarget = 0;
+  static const Duration _communityFlipDelay = Duration(milliseconds: 220);
 
   void setAllCardsToFalse() {
     for (int i = 0; i < 5; i++) {
       flippedCards[i] = false;
     }
+    _lastCommunityVisibleTarget = 0;
     update(["mesaGeneral"]);
   }
 
-  // Reset all cards to their original back state (showing black texture)
-  void resetAllCards() async {
-    for (int i = 0; i < 5; i++) {
-      // If the card is currently flipped (showing content), flip it back to show texture
-      if (flippedCards[i]) {
-        flipCardControllers[i].flipcard(); // Flip back to front (texture)
-        flippedCards[i] = false; // Update the internal state
+  bool _isValidCommunityCardIndex(int index) {
+    return index >= 0 && index < flippedCards.length;
+  }
+
+  Future<void> _enqueueCommunityCardTask(Future<void> Function() task) {
+    _communityCardQueue = _communityCardQueue.then((_) async {
+      await task();
+    }).catchError((error, stackTrace) {
+      debugPrint('[community-cards] queue error: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    });
+    return _communityCardQueue;
+  }
+
+  Future<void> _toggleCardIfNeeded(
+    int index, {
+    required bool shouldBeVisible,
+    required bool animated,
+  }) async {
+    if (!_isValidCommunityCardIndex(index)) return;
+    final currentlyVisible = flippedCards[index];
+    if (currentlyVisible == shouldBeVisible) return;
+
+    try {
+      flipCardControllers[index].flipcard();
+      flippedCards[index] = shouldBeVisible;
+      update(["mesaGeneral"]);
+      if (animated) {
+        await Future.delayed(_communityFlipDelay);
+      }
+    } catch (error, stackTrace) {
+      debugPrint(
+          '[community-cards] flip failed index=$index target=$shouldBeVisible error=$error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+  }
+
+  int _visibleCardsFromStage(String stage) {
+    switch (_normalizeStage(stage)) {
+      case 'preflop':
+        return 0;
+      case 'flop':
+        return 3;
+      case 'turn':
+        return 4;
+      case 'river':
+        return 5;
+      default:
+        return 0;
+    }
+  }
+
+  String _normalizeStage(String stage) {
+    final normalized = stage
+        .toLowerCase()
+        .trim()
+        .replaceAll("_", "")
+        .replaceAll("-", "")
+        .replaceAll(" ", "");
+    switch (normalized) {
+      case "1":
+      case "preflop":
+      case "preflopronda":
+      case "ronda1":
+        return "preflop";
+      case "2":
+      case "flop":
+      case "ronda2":
+        return "flop";
+      case "3":
+      case "turn":
+      case "ronda3":
+        return "turn";
+      case "4":
+      case "river":
+      case "ronda4":
+      case "showdown":
+        return "river";
+      default:
+        return "";
+    }
+  }
+
+  String _resolveCommunityStage(agent.AgentResponse response) {
+    final candidates = <String>[
+      response.partida.rondaActual,
+      response.partida.cartasComunitarias.ronda_actual,
+      response.mesa.rondaActual,
+    ];
+    for (final raw in candidates) {
+      final normalized = _normalizeStage(raw);
+      if (normalized.isNotEmpty) {
+        return normalized;
       }
     }
-    update(["mesaGeneral"]); // Ensure UI updates
+    return "";
+  }
+
+  int _visibleCardsFromPayload(agent.CartasComunitarias cartasComunitarias) {
+    final totalVisible = cartasComunitarias.flop.length +
+        cartasComunitarias.turn.length +
+        cartasComunitarias.river.length;
+    return totalVisible.clamp(0, 5);
+  }
+
+  Future<void> _syncCommunityCardsToTarget(
+    int visibleCards, {
+    required bool animateReveals,
+  }) async {
+    final target = visibleCards.clamp(0, 5);
+    await _enqueueCommunityCardTask(() async {
+      for (int i = flippedCards.length - 1; i >= target; i--) {
+        await _toggleCardIfNeeded(
+          i,
+          shouldBeVisible: false,
+          animated: false,
+        );
+      }
+      for (int i = 0; i < target; i++) {
+        await _toggleCardIfNeeded(
+          i,
+          shouldBeVisible: true,
+          animated: animateReveals,
+        );
+      }
+      update(["mesaGeneral"]);
+    });
+  }
+
+  Future<void> _syncCommunityCardsFromServer(
+      agent.CartasComunitarias cartasComunitarias, String currentStage) async {
+    final stage = _normalizeStage(currentStage);
+    final knownStages = <String>{"preflop", "flop", "turn", "river"};
+    final bool stageKnown = knownStages.contains(stage);
+    final stageVisible = _visibleCardsFromStage(stage);
+    final payloadVisible = _visibleCardsFromPayload(cartasComunitarias);
+    final targetVisible = stageKnown ? stageVisible : payloadVisible;
+    final animateReveals = targetVisible > _lastCommunityVisibleTarget;
+
+    debugPrint(
+      '[community-cards] stage=$stage stageKnown=$stageKnown stageVisible=$stageVisible payloadVisible=$payloadVisible targetVisible=$targetVisible animate=$animateReveals',
+    );
+
+    _lastCommunityVisibleTarget = targetVisible;
+    await _syncCommunityCardsToTarget(
+      targetVisible,
+      animateReveals: animateReveals,
+    );
+  }
+
+  // Reset all cards to their original back state (showing black texture)
+  void resetAllCards() {
+    _lastCommunityVisibleTarget = 0;
+    unawaited(_syncCommunityCardsToTarget(0, animateReveals: false));
   }
 
   // Reset specific cards to their original back state (showing black texture)
-  void resetSpecificCards(List<int> cardIndices) async {
-    for (int i in cardIndices) {
-      if (i >= 0 && i < 5 && flippedCards[i]) {
-        flipCardControllers[i].flipcard(); // Flip back to front (texture)
-        flippedCards[i] = false; // Update the internal state
+  void resetSpecificCards(List<int> cardIndices) {
+    unawaited(_enqueueCommunityCardTask(() async {
+      for (final i in cardIndices.reversed) {
+        await _toggleCardIfNeeded(
+          i,
+          shouldBeVisible: false,
+          animated: false,
+        );
       }
-    }
-    update(["mesaGeneral"]); // Ensure UI updates
+      update(["mesaGeneral"]);
+    }));
   }
 
-  // Flip specific cards in sequence, resetting them first if any are already flipped
+  // Flip specific cards in sequence.
   Future<void> flipCardsInSequence(List<int> cardIndices) async {
-    // Check if any of the target cards are already flipped
-    bool anyFlipped =
-        cardIndices.any((i) => i >= 0 && i < 5 && flippedCards[i]);
-
-    // If any are flipped, reset all the target cards first
-    if (anyFlipped) {
-      resetSpecificCards(cardIndices);
-      await Future.delayed(
-          Duration(milliseconds: 1000)); // Wait for reset animation
-    }
-
-    // Now flip each card in sequence
-    for (int i in cardIndices) {
-      if (i >= 0 && i < 5 && !flippedCards[i]) {
-        flipCardControllers[i].flipcard(); // Trigger the flip animation
-        flippedCards[i] = true; // Update the internal state
-        update(["mesaGeneral"]); // Ensure UI updates
-        await Future.delayed(
-            Duration(milliseconds: 1500)); // Wait between each card
+    int target = 0;
+    for (final i in cardIndices) {
+      if (_isValidCommunityCardIndex(i) && i + 1 > target) {
+        target = i + 1;
       }
     }
+    if (target == 0) return;
+    await _syncCommunityCardsToTarget(target, animateReveals: true);
   }
 
   // Flip only the cards that aren't already flipped (for turn/river events)
   Future<void> flipNewCards(List<int> cardIndices) async {
-    for (int i in cardIndices) {
-      if (i >= 0 && i < 5 && !flippedCards[i]) {
-        flipCardControllers[i].flipcard(); // Trigger the flip animation
-        flippedCards[i] = true; // Update the internal state
-        update(["mesaGeneral"]); // Ensure UI updates
-        await Future.delayed(
-            Duration(milliseconds: 1500)); // Wait between each card
+    int target = 0;
+    for (final i in cardIndices) {
+      if (_isValidCommunityCardIndex(i) && i + 1 > target) {
+        target = i + 1;
       }
     }
+    if (target == 0) return;
+    await _syncCommunityCardsToTarget(target, animateReveals: true);
   }
 
 // helper for demo only
-  void flipCard(int index) async {
-    if (!flippedCards[index]) {
-      flipCardControllers[index].flipcard(); // Trigger the flip animation
-      flippedCards[index] = true; // Update the internal state
-      update(["mesaGeneral"]); // Ensure UI updates
-      await Future.delayed(Duration(milliseconds: 1500));
-    }
+  void flipCard(int index) {
+    if (!_isValidCommunityCardIndex(index)) return;
+    unawaited(_enqueueCommunityCardTask(() async {
+      await _toggleCardIfNeeded(
+        index,
+        shouldBeVisible: true,
+        animated: true,
+      );
+    }));
   }
 
   Ficha ficha1 = Ficha(
@@ -205,7 +349,10 @@ class HomeVerticalAgentController extends GetxController {
 
   int apuestaMayor = 0;
   Set<String> accionesPermitidas = <String>{};
-  Set<int> _ganadoresProcesados = <int>{};
+  Set<String> _ganadoresProcesados = <String>{};
+  List<agent.Ganador> _ultimosGanadoresMostrables = <agent.Ganador>[];
+  List<agent.Pozo> _ultimosPozosGanadores = <agent.Pozo>[];
+  bool _dialogoShowdownVisible = false;
 
   AgentGameState get pusherController => agentState;
 
@@ -265,16 +412,146 @@ class HomeVerticalAgentController extends GetxController {
     return totalFichas > 0;
   }
 
+  void _closeDialogIfOpen() {
+    if (Get.isDialogOpen != true) {
+      return;
+    }
+
+    try {
+      Get.back(closeOverlays: true);
+      if (Get.isDialogOpen != true) {
+        return;
+      }
+    } catch (_) {
+      // fallback to navigator-based close
+    }
+
+    final contexts = <BuildContext?>[
+      Get.overlayContext,
+      Get.key.currentContext,
+      Get.context,
+    ];
+
+    for (final ctx in contexts) {
+      if (ctx == null) continue;
+      try {
+        final navigator = Navigator.of(ctx, rootNavigator: true);
+        if (navigator.canPop()) {
+          navigator.pop();
+          return;
+        }
+      } catch (_) {
+        // try next context fallback
+      }
+    }
+
+    debugPrint(
+        "[HomeVerticalAgentController] _closeDialogIfOpen: no navigator available");
+  }
+
+  void _cancelActionLoadingFailSafeTimer() {
+    _actionLoadingFailSafeTimer?.cancel();
+    _actionLoadingFailSafeTimer = null;
+  }
+
+  void _mostrarDialogoCargaAccion() {
+    if (_accionConLoadingEnCurso) {
+      debugPrint(
+          "[action-flow] loading dialog already visible, skipping duplicate open");
+      return;
+    }
+    _accionConLoadingEnCurso = true;
+    _cancelActionLoadingFailSafeTimer();
+    _actionLoadingFailSafeTimer = Timer(const Duration(seconds: 35), () {
+      if (!_accionConLoadingEnCurso) return;
+      debugPrint(
+          "[action-flow] loading timeout reached, closing stale loading dialog");
+      _cerrarDialogoCargaAccion();
+      if (Get.overlayContext != null) {
+        Get.snackbar(
+          "Sincronizando",
+          "La acción fue enviada. Actualizando estado de la mesa...",
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.orange.shade700,
+          colorText: Colors.white,
+        );
+      }
+    });
+
+    Get.dialog(
+      AlertDialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+        content: Center(
+          child: Column(
+            children: [
+              Image.asset('assets/images/logo_blanco.png', width: 300),
+              const SizedBox(
+                height: 20,
+              ),
+              const CircularProgressIndicator(),
+              const SizedBox(
+                height: 20,
+              ),
+              const Text(
+                "Cargando...",
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 22,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      ),
+      barrierDismissible: false,
+      barrierColor: Colors.black.withOpacity(0.8),
+    );
+  }
+
+  void _cerrarDialogoCargaAccion() {
+    _accionConLoadingEnCurso = false;
+    _cancelActionLoadingFailSafeTimer();
+    _closeDialogIfOpen();
+  }
+
+  void _showErrorFeedback(String message) {
+    if (Get.overlayContext == null) {
+      debugPrint("[HomeVerticalAgentController] Error: $message");
+      return;
+    }
+
+    Get.snackbar(
+      "Error",
+      message,
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: Colors.red,
+      colorText: Colors.white,
+    );
+  }
+
+  void _cerrarDialogoShowdownSiVisible() {
+    if (!_dialogoShowdownVisible) return;
+    debugPrint('[winner-flow] cerrando dialogo showdown por cambio de estado');
+    _closeDialogIfOpen();
+    if (Get.isDialogOpen == true) {
+      Future.delayed(const Duration(milliseconds: 80), _closeDialogIfOpen);
+    }
+    _dialogoShowdownVisible = false;
+  }
+
   String? _lastEstadoPartida;
-  String? _lastBoardStage;
   @override
   void onInit() async {
     print("se ejecuta onInit home vertical controller");
     super.onInit();
     String? storedJugadorId = await _storage.read(key: "jugador_id");
-    if (storedJugadorId == null) {
-      final storedJugadorData = await _storage.read(key: "jugador");
-      if (storedJugadorData != null) {
+    if (storedJugadorId == null || storedJugadorId.isEmpty) {
+      final storedJugadorData = await _storage.read(key: "jugador_data");
+      if (storedJugadorData != null && storedJugadorData.isNotEmpty) {
         try {
           final decoded = json.decode(storedJugadorData);
           if (decoded is Map<String, dynamic> && decoded['id'] != null) {
@@ -285,10 +562,12 @@ class HomeVerticalAgentController extends GetxController {
     }
     print(
         "llega antes de storedJugadorId: ${storedJugadorId} ------------------------------------------------------");
-    storedJugadorId ??= "1";
     final storedMesa = await _storage.read(key: "codigoMesa");
     print("storedMesa: ${storedMesa}");
-    _localPlayerId = int.tryParse(storedJugadorId) ?? 1;
+    _localPlayerId = int.tryParse(storedJugadorId ?? "");
+    if ((_localPlayerId ?? 0) <= 0) {
+      _localPlayerId = null;
+    }
     agentResponse = _buildPlaceholderAgentResponse();
     _hydrateFromAgentResponse(agentResponse);
     String code = await getCodigoMesa();
@@ -325,6 +604,7 @@ class HomeVerticalAgentController extends GetxController {
         mesa_id: "mesa-1",
         estado: "en_espera",
         modalidad: "Texas Hold'em",
+        modo_juego: "semi_automatica",
         rondaActual: "preflop",
         boteTotal: 0,
         tiempoTurno: 30,
@@ -337,6 +617,7 @@ class HomeVerticalAgentController extends GetxController {
         estado_partida: "en_espera",
         rondaActual: "preflop",
         jugadores: players,
+        jugadores_espera: const <agent.Jugador>[],
         cartasComunitarias: agent.CartasComunitarias(
           ronda_actual: "preflop",
           flop: const <agent.Carta>[],
@@ -348,6 +629,15 @@ class HomeVerticalAgentController extends GetxController {
         turno_actual: agent.TurnoActual(
             fase: "preflop", acciones_permitidas: const <String>[]),
         estado: "esperando_jugadores",
+        fase_siguiente_partida: agent.FaseSiguientePartida(
+          activa: false,
+          modo_juego: "semi_automatica",
+          deadline_at: "",
+          segundos_restantes: 0,
+          jugadores_listos: 0,
+          jugadores_totales: 0,
+          jugadores_minimos: 2,
+        ),
       ),
     );
     print("agentResponse: ${jsonEncode(agentResponse.toMap())}");
@@ -360,7 +650,8 @@ class HomeVerticalAgentController extends GetxController {
         .toSet();
     final estadoPartidaRaw = response.partida.estado_partida;
     final estadoPartida = estadoPartidaRaw.toLowerCase();
-    agentState.en_espera.value = estadoPartida == "en_espera";
+    final bool mesaEnEspera = estadoPartida == "en_espera";
+    agentState.en_espera.value = mesaEnEspera;
     agentState.ronda_finalizada.value = estadoPartida == "esperando_ganador";
     agentState.esperando_dealer.value = estadoPartida == "esperando_dealer" ||
         estadoPartida == "esperando_croupier" ||
@@ -373,8 +664,13 @@ class HomeVerticalAgentController extends GetxController {
     ronda = response.partida.rondaActual;
     initializeTiempoTurno(response.mesa.tiempoTurno.toString());
 
+    final jugadoresSnapshot = <agent.Jugador>[
+      ...response.partida.jugadores,
+      ...response.partida.jugadores_espera,
+    ];
+
     final Map<int, String> estados = {};
-    final jugadoresLegacy = response.partida.jugadores.map((jugador) {
+    final jugadoresLegacy = jugadoresSnapshot.map((jugador) {
       estados[jugador.id] = jugador.estado_jugador.toLowerCase();
       return _convertJugador(jugador, response.partida.id);
     }).toList();
@@ -408,8 +704,22 @@ class HomeVerticalAgentController extends GetxController {
               ]
             }),
     );
+    if (localPlayer.id > 0) {
+      _localPlayerId = localPlayer.id;
+    }
+
+    agentState.modo_juego_actual.value =
+        response.mesa.modo_juego.toLowerCase().trim();
+    _syncReadyPhase(response, jugadoresSnapshot);
 
     _assignPlayersToState(jugadoresLegacy, localPlayer, estados);
+
+    final estadoJugadorLocal = (estados[_localPlayerId] ?? "").toLowerCase();
+    final bool localEnSalaEspera = estadoJugadorLocal == "sala_espera";
+    agentState.en_espera.value = mesaEnEspera || localEnSalaEspera;
+    if (localEnSalaEspera) {
+      accionesPermitidas = <String>{};
+    }
 
     agentState.datosOk.value =
         (localPlayer.detalle?.first.cartas?.isNotEmpty ?? false);
@@ -447,50 +757,137 @@ class HomeVerticalAgentController extends GetxController {
 
   Future<void> applyAgentResponse(agent.AgentResponse response) async {
     final previousEstado = _lastEstadoPartida;
-    final previousBoardStage = _lastBoardStage;
-    final currentBoardStage =
-        response.partida.cartasComunitarias.ronda_actual.toLowerCase();
+    final currentBoardStage = _resolveCommunityStage(response);
+
+    if (_isRegressiveStaleSnapshot(response)) {
+      return;
+    }
+
+    if (_accionConLoadingEnCurso) {
+      debugPrint(
+          '[action-flow] closing loading dialog after realtime state update');
+      _cerrarDialogoCargaAccion();
+    }
 
     agentResponse = response;
     _hydrateFromAgentResponse(response);
 
-    await _handleCommunityStageChange(previousBoardStage, currentBoardStage);
-    _lastBoardStage = currentBoardStage;
+    await _syncCommunityCardsFromServer(
+      response.partida.cartasComunitarias,
+      currentBoardStage,
+    );
 
     final currentEstado = response.partida.estado_partida.toLowerCase();
+    final ganadores = _normalizarGanadoresShowdown(
+      response.partida.ganadores,
+      response.partida.pozos,
+    );
+    if (ganadores.length != response.partida.ganadores.length) {
+      debugPrint(
+        '[winner-flow] ganadores normalizados raw=${response.partida.ganadores.length} final=${ganadores.length}',
+      );
+    }
+    final enShowdown =
+        currentEstado == "esperando_ganador" || currentEstado == "finalizada";
 
-    if (currentEstado == "finalizada" &&
-        response.partida.ganadores.isNotEmpty) {
-      final ids = response.partida.ganadores.map((g) => g.user_id).toSet();
-      if (ids.isNotEmpty && !_ganadoresProcesados.containsAll(ids)) {
-        _ganadoresProcesados = ids;
-        _mostrarGanadores(response.partida.ganadores, agentState.jugadores);
+    if (enShowdown && ganadores.isNotEmpty) {
+      _ultimosGanadoresMostrables = List<agent.Ganador>.from(ganadores);
+      _ultimosPozosGanadores = List<agent.Pozo>.from(response.partida.pozos);
+      final ganadoresActualesKeys = ganadores.map(_buildGanadorKey).toSet();
+      final ganadoresNuevos = ganadores
+          .where(
+            (ganador) =>
+                !_ganadoresProcesados.contains(_buildGanadorKey(ganador)),
+          )
+          .toList();
+      debugPrint(
+        '[winner-flow] estado=$currentEstado total=${ganadores.length} nuevos=${ganadoresNuevos.length}',
+      );
+
+      if (currentEstado == "esperando_ganador" && ganadoresNuevos.isNotEmpty) {
+        _mostrarMensajesGanadoresPorBote(
+          ganadoresNuevos,
+          agentState.jugadores,
+          response.partida.pozos,
+        );
       }
-    } else if (currentEstado != "finalizada") {
+
+      if (currentEstado == "finalizada" &&
+          (previousEstado != "finalizada" || ganadoresNuevos.isNotEmpty)) {
+        final bool esperarPopupLegacy =
+            !agentState.espera_siguiente_partida.value;
+        _mostrarGanadores(
+          ganadores,
+          agentState.jugadores,
+          pozos: response.partida.pozos,
+          mostrarEsperaNuevaPartidaAlAceptar: esperarPopupLegacy,
+        );
+      }
+
+      _ganadoresProcesados = ganadoresActualesKeys;
+    } else if (!enShowdown) {
       _ganadoresProcesados.clear();
+      _ultimosGanadoresMostrables = <agent.Ganador>[];
+      _ultimosPozosGanadores = <agent.Pozo>[];
+      _cerrarDialogoShowdownSiVisible();
     }
 
-    if (previousEstado == "finalizada" && currentEstado == "activa") {
+    if (previousEstado == "finalizada" &&
+        currentEstado == "activa" &&
+        !agentState.en_espera.value) {
       startNewRoundCountdown();
     } else if (currentEstado != "activa") {
       agentState.nueva_ronda_iniciando.value = false;
     }
     _lastEstadoPartida = currentEstado;
 
-    if (agentState.en_espera.isTrue ||
-        agentState.esperando_dealer.isTrue ||
-        agentState.ronda_finalizada.isTrue) {
-      pauseTimer();
-    } else if (agentState.jugadorLocal?.value.detalle?.first.es_turno == "1") {
-      startTimer();
-    } else {
-      pauseTimer();
-    }
+    _syncTurnTimerState();
 
     distribuirSaldoaFichas();
     recalcularSaldo();
     determinarTotales();
     update(["juego", "mesaGeneral", "mesaVerde", "apuesta", "fichas", "pots"]);
+  }
+
+  bool _isRegressiveStaleSnapshot(agent.AgentResponse incoming) {
+    final previous = agentResponse;
+    final previousPartidaId = previous.partida.id;
+    final incomingPartidaId = incoming.partida.id;
+    if (previousPartidaId <= 0 ||
+        incomingPartidaId <= 0 ||
+        previousPartidaId != incomingPartidaId) {
+      return false;
+    }
+
+    final previousEstado = previous.partida.estado_partida.toLowerCase();
+    final incomingEstado = incoming.partida.estado_partida.toLowerCase();
+    final previousEnShowdown =
+        previousEstado == "esperando_ganador" || previousEstado == "finalizada";
+    final incomingEnShowdown =
+        incomingEstado == "esperando_ganador" || incomingEstado == "finalizada";
+
+    if (previousEnShowdown && !incomingEnShowdown) {
+      debugPrint(
+        "[winner-flow] stale snapshot ignored: partida=$incomingPartidaId estado_regresivo $previousEstado -> $incomingEstado",
+      );
+      return true;
+    }
+
+    final incomingModo = incoming.mesa.modo_juego.toLowerCase().trim();
+    final previousReady = previous.partida.fase_siguiente_partida.activa;
+    final incomingReady = incoming.partida.fase_siguiente_partida.activa;
+    if (incomingModo == "automatica" &&
+        previousEstado == "finalizada" &&
+        incomingEstado == "finalizada" &&
+        previousReady &&
+        !incomingReady) {
+      debugPrint(
+        "[winner-flow] stale snapshot ignored: partida=$incomingPartidaId removed ready phase unexpectedly",
+      );
+      return true;
+    }
+
+    return false;
   }
 
   Jugador _convertJugador(agent.Jugador jugador, int partidaId) {
@@ -541,13 +938,32 @@ class HomeVerticalAgentController extends GetxController {
   }
 
   void _mostrarGanadores(
-      List<agent.Ganador> ganadores, List<Jugador> jugadores) {
+    List<agent.Ganador> ganadores,
+    List<Jugador> jugadores, {
+    List<agent.Pozo> pozos = const <agent.Pozo>[],
+    bool mostrarEsperaNuevaPartidaAlAceptar = false,
+  }) {
     if (ganadores.isEmpty) return;
+    _dialogoShowdownVisible = true;
     final jugadoresPorId = {
       for (final jugador in jugadores) jugador.id: jugador,
     };
+    final pozosPorId = {
+      for (final pozo in pozos) pozo.pot_id: pozo,
+    };
+    final ganadoresPorPozo = <int, int>{};
+    for (final ganador in ganadores) {
+      ganadoresPorPozo[ganador.pot_id] =
+          (ganadoresPorPozo[ganador.pot_id] ?? 0) + 1;
+    }
     final tiles = ganadores
-        .map((ganador) => _ganadorTile(ganador, jugadoresPorId))
+        .map((ganador) => _ganadorTile(
+              ganador,
+              jugadoresPorId,
+              pozosPorId,
+              ganadoresPorPozo,
+              ganadores.length,
+            ))
         .toList();
 
     Get.dialog(
@@ -576,6 +992,10 @@ class HomeVerticalAgentController extends GetxController {
               ),
               const SizedBox(height: 16),
               ...tiles,
+              GetBuilder<HomeVerticalAgentController>(
+                id: "juego",
+                builder: (_) => _buildReadySectionInsideWinnersDialog(),
+              ),
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
@@ -587,7 +1007,16 @@ class HomeVerticalAgentController extends GetxController {
                       borderRadius: BorderRadius.circular(30),
                     ),
                   ),
-                  onPressed: () => Get.back(),
+                  onPressed: () {
+                    _closeDialogIfOpen();
+                    _dialogoShowdownVisible = false;
+                    if (mostrarEsperaNuevaPartidaAlAceptar) {
+                      Future.delayed(
+                        const Duration(milliseconds: 120),
+                        _mostrarDialogoEsperaNuevaPartida,
+                      );
+                    }
+                  },
                   child: const Text('Aceptar'),
                 ),
               ),
@@ -595,17 +1024,111 @@ class HomeVerticalAgentController extends GetxController {
           ),
         ),
       ),
-      barrierDismissible: true,
+      barrierDismissible: false,
       barrierColor: Colors.black.withOpacity(0.8),
     );
   }
 
-  Widget _ganadorTile(agent.Ganador ganador, Map<int, Jugador> jugadoresPorId) {
+  Widget _buildReadySectionInsideWinnersDialog() {
+    final modo = agentState.modo_juego_actual.value;
+    final mostrar =
+        modo == "automatica" && agentState.espera_siguiente_partida.value;
+    if (!mostrar) {
+      return const SizedBox.shrink();
+    }
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 14),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF111111),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xffF6B630), width: 1.5),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
+            "Listo para la siguiente ronda?",
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            "${agentState.ready_jugadores_listos.value}/${agentState.ready_jugadores_totales.value} jugadores listos",
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Color(0xffF6B630),
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            "Inicio automatico en ${agentState.ready_segundos_restantes.value}s",
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Colors.white70,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xff4dd61d),
+                foregroundColor: Colors.white,
+                disabledBackgroundColor: Colors.white24,
+                disabledForegroundColor: Colors.white70,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 10),
+              ),
+              onPressed: agentState.ready_local_confirmado.value
+                  ? null
+                  : confirmarListoSiguientePartida,
+              child: Text(
+                agentState.ready_local_confirmado.value
+                    ? "Listo confirmado"
+                    : "Confirmar listo",
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _ganadorTile(
+    agent.Ganador ganador,
+    Map<int, Jugador> jugadoresPorId,
+    Map<int, agent.Pozo> pozosPorId,
+    Map<int, int> ganadoresPorPozo,
+    int totalGanadores,
+  ) {
     final jugador = jugadoresPorId[ganador.user_id];
     final esLocal = ganador.user_id == _localPlayerId;
     final cartas = ganador.cartas_finales.map(_formatCarta).toList();
     final cartasTexto =
         cartas.isEmpty ? 'Sin cartas registradas' : cartas.join(' • ');
+    final montoVisible = _resolverMontoGanadoVisible(
+      ganador,
+      pozosPorId,
+      ganadoresPorPozo,
+      totalGanadores,
+    );
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -640,7 +1163,7 @@ class HomeVerticalAgentController extends GetxController {
           ),
           const SizedBox(height: 6),
           Text(
-            'Monto ganado: \$${ganador.monto_ganado}',
+            'Monto ganado: \$$montoVisible',
             style: const TextStyle(
               color: Color(0xffF6B630),
               fontSize: 16,
@@ -662,43 +1185,426 @@ class HomeVerticalAgentController extends GetxController {
     );
   }
 
+  int _resolverMontoGanadoVisible(
+    agent.Ganador ganador,
+    Map<int, agent.Pozo> pozosPorId,
+    Map<int, int> ganadoresPorPozo,
+    int totalGanadores,
+  ) {
+    final montoGanado = ganador.monto_ganado;
+    if (montoGanado > 0) return montoGanado;
+
+    final montoPozo = pozosPorId[ganador.pot_id]?.monto ?? 0;
+    if (montoPozo > 0) {
+      final ganadoresEnPozo = ganadoresPorPozo[ganador.pot_id] ?? 1;
+      if (ganadoresEnPozo > 1) {
+        return (montoPozo / ganadoresEnPozo).floor();
+      }
+      return montoPozo;
+    }
+
+    if (totalGanadores == 1 && agentResponse.mesa.boteTotal > 0) {
+      return agentResponse.mesa.boteTotal;
+    }
+    return 0;
+  }
+
+  void _mostrarDialogoEsperaNuevaPartida() {
+    _dialogoShowdownVisible = true;
+    Get.dialog(
+      AlertDialog(
+        backgroundColor: Colors.transparent,
+        contentPadding: EdgeInsets.zero,
+        content: Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1B1B1B),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: const Color(0xffF6B630), width: 2),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.asset('assets/images/logo_blanco.png', width: 150),
+              const SizedBox(height: 14),
+              const Text(
+                'Esperando el comienzo\nde una partida nueva',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  height: 1.2,
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xff4dd61d),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                  ),
+                  onPressed: _mostrarDialogoComprarTimeBank,
+                  child: const Text('Comprar Time Bank'),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xffF6B630),
+                    side: const BorderSide(color: Color(0xffF6B630), width: 1),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                  ),
+                  onPressed: () {
+                    if (_ultimosGanadoresMostrables.isEmpty) {
+                      _showErrorFeedback(
+                        "Aún no hay ganadores disponibles para mostrar",
+                      );
+                      return;
+                    }
+                    _closeDialogIfOpen();
+                    _dialogoShowdownVisible = false;
+                    _mostrarGanadores(
+                      _ultimosGanadoresMostrables,
+                      agentState.jugadores,
+                      pozos: _ultimosPozosGanadores,
+                      mostrarEsperaNuevaPartidaAlAceptar: true,
+                    );
+                  },
+                  child: const Text('Ver ganador'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      barrierDismissible: true,
+      barrierColor: Colors.black.withOpacity(0.8),
+    );
+  }
+
+  void _mostrarDialogoComprarTimeBank() {
+    _dialogoShowdownVisible = true;
+    Get.dialog(
+      AlertDialog(
+        backgroundColor: const Color(0xFF1B1B1B),
+        title: const Text(
+          "Comprar Time Bank",
+          style: TextStyle(color: Colors.white),
+        ),
+        content: const Text(
+          "Selecciona cuántos time banks deseas comprar para la siguiente partida (máx. 3 por compra).",
+          style: TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              _closeDialogIfOpen();
+              _dialogoShowdownVisible = false;
+              _comprarTimeBanksParaProximaPartida(1);
+            },
+            child: const Text("+1"),
+          ),
+          TextButton(
+            onPressed: () {
+              _closeDialogIfOpen();
+              _dialogoShowdownVisible = false;
+              _comprarTimeBanksParaProximaPartida(2);
+            },
+            child: const Text("+2"),
+          ),
+          TextButton(
+            onPressed: () {
+              _closeDialogIfOpen();
+              _dialogoShowdownVisible = false;
+              _comprarTimeBanksParaProximaPartida(3);
+            },
+            child: const Text("+3"),
+          ),
+        ],
+      ),
+      barrierDismissible: true,
+      barrierColor: Colors.black.withOpacity(0.75),
+    );
+  }
+
+  Future<void> _comprarTimeBanksParaProximaPartida(int cantidad) async {
+    if (cantidad <= 0) return;
+
+    Get.dialog(
+      AlertDialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+        content: Center(
+          child: Column(
+            children: [
+              Image.asset('assets/images/logo_blanco.png', width: 240),
+              const SizedBox(height: 16),
+              const CircularProgressIndicator(),
+              const SizedBox(height: 16),
+              Text(
+                "Comprando $cantidad time bank...",
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 20,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      ),
+      barrierDismissible: false,
+      barrierColor: Colors.black.withOpacity(0.8),
+    );
+
+    final request = await _ejecutarAccionUnificada(
+      accion: "comprar_timebank",
+      monto: cantidad.toString(),
+    );
+    debugPrint(
+      '[timebank-buy] cantidad=$cantidad status=${request.status} code=${request.code} message=${request.message}',
+    );
+    _closeDialogIfOpen();
+
+    if (request.status == "success") {
+      await getInfoMesa();
+      Get.snackbar(
+        "Time Bank",
+        request.message,
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: const Color(0xff4dd61d),
+        colorText: Colors.white,
+      );
+    } else {
+      Get.snackbar(
+        "Time Bank",
+        request.message,
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+    }
+  }
+
   String _formatCarta(agent.Carta carta) =>
       '${carta.valor.toUpperCase()} de ${carta.palo}';
 
-  Future<void> _handleCommunityStageChange(
-      String? previousStage, String currentStage) async {
-    final stage = currentStage.toLowerCase();
-    if (stage.isEmpty) {
-      return;
+  List<agent.Ganador> _normalizarGanadoresShowdown(
+    List<agent.Ganador> ganadores,
+    List<agent.Pozo> pozos,
+  ) {
+    if (ganadores.isEmpty) {
+      return <agent.Ganador>[];
     }
 
-    final stageOrder = {"preflop": 0, "flop": 1, "turn": 2, "river": 3};
-    final prev = previousStage?.toLowerCase() ?? "preflop";
-    final currentIndex = stageOrder[stage];
-    if (currentIndex == null) {
-      return;
-    }
-    final previousIndex = stageOrder[prev] ?? 0;
-
-    if (currentIndex == 0) {
-      resetAllCards();
-      setAllCardsToFalse();
-      return;
+    final porPotUsuario = <String, agent.Ganador>{};
+    for (final ganador in ganadores) {
+      final key = '${ganador.pot_id}-${ganador.user_id}';
+      final actual = porPotUsuario[key];
+      if (actual == null || _esGanadorMejor(ganador, actual)) {
+        porPotUsuario[key] = ganador;
+      }
     }
 
-    if (previousIndex >= currentIndex) {
-      return;
+    final dedupe = porPotUsuario.values.toList();
+    final porPozo = <int, List<agent.Ganador>>{};
+    for (final ganador in dedupe) {
+      porPozo.putIfAbsent(ganador.pot_id, () => <agent.Ganador>[]).add(ganador);
     }
 
-    if (previousIndex < 1 && currentIndex >= 1) {
-      await flipCardsInSequence([0, 1, 2]);
+    final montoPozoPorId = {for (final pozo in pozos) pozo.pot_id: pozo.monto};
+    final normalizados = <agent.Ganador>[];
+
+    porPozo.forEach((potId, lista) {
+      final hayMontosPositivos =
+          lista.any((ganador) => ganador.monto_ganado > 0);
+      if (hayMontosPositivos) {
+        normalizados.addAll(
+          lista.where((ganador) => ganador.monto_ganado > 0),
+        );
+        return;
+      }
+
+      final montoPozo = montoPozoPorId[potId] ?? 0;
+      if (montoPozo > 0 && lista.length > 1) {
+        // If all rows are zero for the same pot, keep all candidates (tie/manual split fallback).
+        normalizados.addAll(lista);
+        return;
+      }
+
+      normalizados.addAll(lista);
+    });
+
+    normalizados.sort((a, b) {
+      final byPot = a.pot_id.compareTo(b.pot_id);
+      if (byPot != 0) return byPot;
+      final byMonto = b.monto_ganado.compareTo(a.monto_ganado);
+      if (byMonto != 0) return byMonto;
+      return a.user_id.compareTo(b.user_id);
+    });
+
+    return normalizados;
+  }
+
+  bool _esGanadorMejor(agent.Ganador candidato, agent.Ganador actual) {
+    int score(agent.Ganador ganador) {
+      final jugada = ganador.jugada.toLowerCase().trim();
+      final bonusJugada =
+          (jugada.isNotEmpty && jugada != 'asignado_manual') ? 1000 : 0;
+      return (ganador.monto_ganado * 10000) +
+          (ganador.cartas_finales.length * 100) +
+          bonusJugada;
     }
-    if (previousIndex < 2 && currentIndex >= 2) {
-      await flipNewCards([3]);
+
+    return score(candidato) > score(actual);
+  }
+
+  String _buildGanadorKey(agent.Ganador ganador) {
+    final cartasKey = ganador.cartas_finales
+        .map((carta) =>
+            '${carta.valor.toUpperCase()}-${carta.palo.toLowerCase()}')
+        .join('|');
+    final jugada = ganador.jugada.toLowerCase().trim();
+    return '${ganador.pot_id}-${ganador.user_id}-${ganador.monto_ganado}-$jugada-$cartasKey';
+  }
+
+  void _mostrarMensajesGanadoresPorBote(
+    List<agent.Ganador> ganadores,
+    List<Jugador> jugadores,
+    List<agent.Pozo> pozos,
+  ) {
+    if (ganadores.isEmpty) return;
+
+    final jugadoresPorId = {
+      for (final jugador in jugadores) jugador.id: jugador,
+    };
+    final indicesPot = <int, int>{};
+    for (int i = 0; i < pozos.length; i++) {
+      final potId = pozos[i].pot_id;
+      indicesPot.putIfAbsent(potId, () => i);
     }
-    if (previousIndex < 3 && currentIndex >= 3) {
-      await flipNewCards([4]);
+
+    final mensajes = ganadores.map((ganador) {
+      final jugador = jugadoresPorId[ganador.user_id];
+      final nombreJugador = jugador?.name ?? 'player ${ganador.user_id}';
+      final potVisible = indicesPot[ganador.pot_id] ?? ganador.pot_id;
+      final jugada = _buildDescripcionJugada(ganador);
+      return 'El ganador del bote $potVisible es $nombreJugador, con $jugada';
+    }).toList();
+    debugPrint('[winner-flow] mensajes=${mensajes.join(' | ')}');
+
+    Get.snackbar(
+      'Ganador detectado',
+      mensajes.join('\n'),
+      snackPosition: SnackPosition.TOP,
+      duration: const Duration(seconds: 6),
+      backgroundColor: const Color(0xFF1B1B1B),
+      colorText: Colors.white,
+      margin: const EdgeInsets.all(12),
+    );
+  }
+
+  String _buildDescripcionJugada(agent.Ganador ganador) {
+    final jugada = _normalizarNombreJugada(ganador.jugada);
+    final valorPar = _detectarValorPar(ganador.cartas_finales);
+
+    if ((jugada.isEmpty || jugada == 'Par') && valorPar != null) {
+      return 'un Par $valorPar-$valorPar';
     }
+
+    if (jugada.isNotEmpty) {
+      final usaUna = jugada == 'Escalera' ||
+          jugada == 'Escalera de color' ||
+          jugada == 'Escalera real' ||
+          jugada == 'Carta alta';
+      final articulo = usaUna ? 'una' : 'un';
+      return '$articulo $jugada';
+    }
+
+    if (ganador.cartas_finales.isNotEmpty) {
+      final cartas = ganador.cartas_finales
+          .take(2)
+          .map((carta) => carta.valor.toUpperCase())
+          .join('-');
+      return 'la mano $cartas';
+    }
+
+    return 'una jugada manual';
+  }
+
+  String _normalizarNombreJugada(String rawJugada) {
+    final jugada = rawJugada.toLowerCase().replaceAll('_', ' ').trim();
+    switch (jugada) {
+      case '':
+      case '0':
+      case 'asignado manual':
+      case 'asignado_manual':
+        return '';
+      case 'pair':
+      case 'one pair':
+      case 'onepair':
+      case 'par':
+        return 'Par';
+      case 'two pair':
+      case 'doble par':
+        return 'Doble Par';
+      case 'three of a kind':
+      case 'trio':
+      case 'trío':
+      case 'set':
+        return 'Trio';
+      case 'straight':
+      case 'escalera':
+        return 'Escalera';
+      case 'flush':
+      case 'color':
+        return 'Color';
+      case 'full house':
+      case 'full':
+        return 'Full House';
+      case 'four of a kind':
+      case 'poker':
+        return 'Poker';
+      case 'straight flush':
+      case 'escalera de color':
+        return 'Escalera de color';
+      case 'royal flush':
+      case 'escalera real':
+        return 'Escalera real';
+      case 'high card':
+      case 'carta alta':
+        return 'Carta alta';
+      default:
+        if (jugada.isEmpty) return '';
+        return jugada[0].toUpperCase() + jugada.substring(1);
+    }
+  }
+
+  String? _detectarValorPar(List<agent.Carta> cartas) {
+    final conteo = <String, int>{};
+    for (final carta in cartas) {
+      final valor = carta.valor.toUpperCase().trim();
+      if (valor.isEmpty) continue;
+      conteo[valor] = (conteo[valor] ?? 0) + 1;
+    }
+
+    for (final entry in conteo.entries) {
+      if (entry.value >= 2) {
+        return entry.key;
+      }
+    }
+    return null;
   }
 
   void _assignPlayersToState(List<Jugador> jugadoresLegacy, Jugador localPlayer,
@@ -776,12 +1682,14 @@ class HomeVerticalAgentController extends GetxController {
     print('[handleUsuarioLogueado] payload: ${jsonEncode(payload)}');
     final jugadoresData =
         (payload['jugadores_en_mesa'] as List<dynamic>? ?? <dynamic>[]);
-    print('[handleUsuarioLogueado] jugadoresData.length=${jugadoresData.length}');
+    print(
+        '[handleUsuarioLogueado] jugadoresData.length=${jugadoresData.length}');
     final jugadores = jugadoresData
         .map((data) => _mapLoggedPlayer(data))
         .whereType<Jugador>()
         .toList();
-    print('[handleUsuarioLogueado] parsed jugadores: count=${jugadores.length} ids=${jugadores.map((j) => j.id).toList()}');
+    print(
+        '[handleUsuarioLogueado] parsed jugadores: count=${jugadores.length} ids=${jugadores.map((j) => j.id).toList()}');
 
     final estados = <int, String>{};
     for (final raw in jugadoresData) {
@@ -793,6 +1701,18 @@ class HomeVerticalAgentController extends GetxController {
     print('[handleUsuarioLogueado] estados=$estados');
 
     if (jugadores.isEmpty) {
+      final estadoActual = agentResponse.partida.estado_partida.toLowerCase();
+      final bool tieneContextoActivo = agentState.jugadores.isNotEmpty ||
+          estadoActual == "activa" ||
+          estadoActual == "en_curso" ||
+          estadoActual == "en_juego" ||
+          estadoActual == "esperando_ganador" ||
+          estadoActual == "esperando_dealer";
+      if (tieneContextoActivo) {
+        print(
+            '[handleUsuarioLogueado] empty jugadores payload ignored to avoid wiping active state');
+        return;
+      }
       print('[handleUsuarioLogueado] jugadores empty -> clearing state');
       agentState.clearPlayers();
       agentState.setEstados(estados);
@@ -804,6 +1724,13 @@ class HomeVerticalAgentController extends GetxController {
       agentState.esperando_dealer.value = false;
       agentState.jugador_retirado.value = false;
       agentState.nueva_ronda_iniciando.value = false;
+      agentState.espera_siguiente_partida.value = false;
+      agentState.ready_local_confirmado.value = false;
+      agentState.ready_segundos_restantes.value = 0;
+      agentState.ready_jugadores_listos.value = 0;
+      agentState.ready_jugadores_totales.value = 0;
+      agentState.ready_jugadores_minimos.value = 0;
+      _stopReadyPhaseTimer();
       distribuirSaldoaFichas();
       determinarTotales();
       update(["juego", "mesaGeneral", "mesaVerde", "fichas"]);
@@ -829,16 +1756,19 @@ class HomeVerticalAgentController extends GetxController {
       (jugador) => jugador.id == localId,
       orElse: () => jugadores.first,
     );
-    print('[handleUsuarioLogueado] localPlayer.id=${localPlayer.id} seat=${localPlayer.detalle?.first.posicionJugadorEnSilla} saldo=${localPlayer.saldo}');
+    print(
+        '[handleUsuarioLogueado] localPlayer.id=${localPlayer.id} seat=${localPlayer.detalle?.first.posicionJugadorEnSilla} saldo=${localPlayer.saldo}');
     _localPlayerId = localPlayer.id;
 
     _assignPlayersToState(jugadores, localPlayer, estados);
-    print('[handleUsuarioLogueado] assigned jugadorLocal id=${agentState.jugadorLocal?.value.id} seat=${agentState.jugadorLocal?.value.detalle?.first.posicionJugadorEnSilla}');
+    print(
+        '[handleUsuarioLogueado] assigned jugadorLocal id=${agentState.jugadorLocal?.value.id} seat=${agentState.jugadorLocal?.value.detalle?.first.posicionJugadorEnSilla}');
 
     final local = agentState.jugadorLocal?.value;
     totalFichas = local != null ? int.tryParse(local.saldo) ?? 0 : 0;
     accionesPermitidas = <String>{};
-    print('[handleUsuarioLogueado] totalFichas=$totalFichas accionesPermitidas=$accionesPermitidas');
+    print(
+        '[handleUsuarioLogueado] totalFichas=$totalFichas accionesPermitidas=$accionesPermitidas');
 
     agentState.en_espera.value = true;
     agentState.datosOk.value =
@@ -847,12 +1777,21 @@ class HomeVerticalAgentController extends GetxController {
     agentState.jugador_retirado.value =
         (estados[local?.id ?? _localPlayerId ?? 0] ?? "") == "retirado";
     agentState.nueva_ronda_iniciando.value = false;
-    print('[handleUsuarioLogueado] flags -> en_espera=${agentState.en_espera.value} datosOk=${agentState.datosOk.value} esperando_dealer=${agentState.esperando_dealer.value} retirado=${agentState.jugador_retirado.value} nueva_ronda=${agentState.nueva_ronda_iniciando.value}');
+    agentState.espera_siguiente_partida.value = false;
+    agentState.ready_local_confirmado.value = false;
+    agentState.ready_segundos_restantes.value = 0;
+    agentState.ready_jugadores_listos.value = 0;
+    agentState.ready_jugadores_totales.value = 0;
+    agentState.ready_jugadores_minimos.value = 0;
+    _stopReadyPhaseTimer();
+    print(
+        '[handleUsuarioLogueado] flags -> en_espera=${agentState.en_espera.value} datosOk=${agentState.datosOk.value} esperando_dealer=${agentState.esperando_dealer.value} retirado=${agentState.jugador_retirado.value} nueva_ronda=${agentState.nueva_ronda_iniciando.value}');
 
     final mesaActual = agentResponse.mesa;
     final mesaId = _safeInt(payload['mesa_id'], mesaActual.id);
     final estadoMesa = payload['estado_mesa']?.toString() ?? mesaActual.estado;
-    print('[handleUsuarioLogueado] mesaId=$mesaId estadoMesa=$estadoMesa mesaActual.id=${mesaActual.id}');
+    print(
+        '[handleUsuarioLogueado] mesaId=$mesaId estadoMesa=$estadoMesa mesaActual.id=${mesaActual.id}');
 
     final agentPlayers =
         jugadoresData.map((data) => _mapLoggedPlayerAgent(data)).toList();
@@ -864,6 +1803,7 @@ class HomeVerticalAgentController extends GetxController {
         mesa_id: mesaActual.mesa_id,
         estado: estadoMesa,
         modalidad: mesaActual.modalidad,
+        modo_juego: mesaActual.modo_juego,
         rondaActual: mesaActual.rondaActual,
         boteTotal: mesaActual.boteTotal,
         tiempoTurno: mesaActual.tiempoTurno,
@@ -876,6 +1816,7 @@ class HomeVerticalAgentController extends GetxController {
         estado_partida: "en_espera",
         rondaActual: agentResponse.partida.rondaActual,
         jugadores: agentPlayers,
+        jugadores_espera: const <agent.Jugador>[],
         cartasComunitarias: agentResponse.partida.cartasComunitarias,
         pozos: const <agent.Pozo>[],
         ganadores: const <agent.Ganador>[],
@@ -885,6 +1826,15 @@ class HomeVerticalAgentController extends GetxController {
           acciones_permitidas: const <String>[],
         ),
         estado: "esperando_jugadores",
+        fase_siguiente_partida: agent.FaseSiguientePartida(
+          activa: false,
+          modo_juego: mesaActual.modo_juego,
+          deadline_at: "",
+          segundos_restantes: 0,
+          jugadores_listos: 0,
+          jugadores_totales: 0,
+          jugadores_minimos: 2,
+        ),
       ),
     );
 
@@ -942,6 +1892,7 @@ class HomeVerticalAgentController extends GetxController {
         cartas_privadas: const <agent.Carta>[],
         es_turno: false,
         time_banks_restantes: 0,
+        listo_siguiente_partida: false,
       );
     }
     return agent.Jugador(
@@ -961,6 +1912,7 @@ class HomeVerticalAgentController extends GetxController {
       cartas_privadas: const <agent.Carta>[],
       es_turno: false,
       time_banks_restantes: 0,
+      listo_siguiente_partida: false,
     );
   }
 
@@ -1018,10 +1970,147 @@ class HomeVerticalAgentController extends GetxController {
     _timer?.cancel(); // Cancel the timer
   }
 
+  void _syncTurnTimerState() {
+    final shouldPause = agentState.en_espera.isTrue ||
+        agentState.esperando_dealer.isTrue ||
+        agentState.ronda_finalizada.isTrue ||
+        agentState.espera_siguiente_partida.isTrue ||
+        agentState.nueva_ronda_iniciando.isTrue;
+    if (shouldPause) {
+      pauseTimer();
+      return;
+    }
+
+    if (agentState.jugadorLocal?.value.detalle?.first.es_turno == "1") {
+      startTimer();
+    } else {
+      pauseTimer();
+    }
+  }
+
+  void _stopReadyPhaseTimer() {
+    _readyPhaseTimer?.cancel();
+    _readyPhaseTimer = null;
+  }
+
+  void _startReadyPhaseTimerIfNeeded() {
+    if (_readyPhaseTimer != null && _readyPhaseTimer!.isActive) {
+      return;
+    }
+    _readyPhaseTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!agentState.espera_siguiente_partida.value) {
+        timer.cancel();
+        _readyPhaseTimer = null;
+        return;
+      }
+
+      final remaining = agentState.ready_segundos_restantes.value;
+      if (remaining > 0) {
+        agentState.ready_segundos_restantes.value = remaining - 1;
+      } else {
+        unawaited(_resolverSiguientePartidaSiCorresponde());
+      }
+      update(["juego"]);
+    });
+  }
+
+  void _syncReadyPhase(
+      agent.AgentResponse response, List<agent.Jugador> jugadoresSnapshot) {
+    final fase = response.partida.fase_siguiente_partida;
+    final modoJuego = response.mesa.modo_juego.toLowerCase().trim();
+    final bool activa = modoJuego == "automatica" && fase.activa;
+
+    agentState.modo_juego_actual.value = modoJuego;
+    agentState.espera_siguiente_partida.value = activa;
+    agentState.ready_jugadores_listos.value = fase.jugadores_listos;
+    agentState.ready_jugadores_totales.value = fase.jugadores_totales;
+    agentState.ready_jugadores_minimos.value = fase.jugadores_minimos;
+    agentState.ready_segundos_restantes.value =
+        fase.segundos_restantes < 0 ? 0 : fase.segundos_restantes;
+
+    bool localListo = false;
+    final localPlayerId = _localPlayerId ?? 0;
+    if (localPlayerId > 0) {
+      for (final jugador in jugadoresSnapshot) {
+        if (jugador.id == localPlayerId) {
+          localListo = jugador.listo_siguiente_partida;
+          break;
+        }
+      }
+    }
+    agentState.ready_local_confirmado.value = localListo;
+
+    if (activa) {
+      _startReadyPhaseTimerIfNeeded();
+    } else {
+      _stopReadyPhaseTimer();
+      _readyPhaseResolveInFlight = false;
+      _readyPhaseReadyInFlight = false;
+      _lastReadyResolveAt = null;
+      agentState.ready_segundos_restantes.value = 0;
+      agentState.ready_local_confirmado.value = false;
+      agentState.ready_jugadores_listos.value = 0;
+      agentState.ready_jugadores_totales.value = 0;
+      agentState.ready_jugadores_minimos.value = 0;
+    }
+  }
+
+  Future<void> confirmarListoSiguientePartida() async {
+    if (!agentState.espera_siguiente_partida.value ||
+        agentState.ready_local_confirmado.value ||
+        _readyPhaseReadyInFlight) {
+      return;
+    }
+
+    _readyPhaseReadyInFlight = true;
+    try {
+      final request = await _ejecutarAccionUnificada(
+        accion: "listo_siguiente_partida",
+        monto: "0",
+      );
+      if (request.status == "success") {
+        agentState.ready_local_confirmado.value = true;
+      } else {
+        _showErrorFeedback(request.message);
+      }
+    } catch (error) {
+      _showErrorFeedback("No se pudo confirmar que estás listo.");
+    } finally {
+      _readyPhaseReadyInFlight = false;
+      update(["juego"]);
+    }
+  }
+
+  Future<void> _resolverSiguientePartidaSiCorresponde() async {
+    if (!agentState.espera_siguiente_partida.value ||
+        _readyPhaseResolveInFlight) {
+      return;
+    }
+    final now = DateTime.now();
+    if (_lastReadyResolveAt != null &&
+        now.difference(_lastReadyResolveAt!).inSeconds < 3) {
+      return;
+    }
+    _lastReadyResolveAt = now;
+
+    _readyPhaseResolveInFlight = true;
+    try {
+      await _ejecutarAccionUnificada(
+        accion: "resolver_siguiente_partida",
+        monto: "0",
+      );
+    } catch (_) {
+      // Match updates will continue via pusher; keep silent retry behavior.
+    } finally {
+      _readyPhaseResolveInFlight = false;
+    }
+  }
+
   // Countdown timer for new round starting
   void startNewRoundCountdown() {
     agentState.nueva_ronda_iniciando.value = true;
     agentState.countdown_ronda.value = 5;
+    _syncTurnTimerState();
 
     Timer.periodic(Duration(seconds: 1), (timer) {
       if (agentState.countdown_ronda.value > 1) {
@@ -1030,6 +2119,7 @@ class HomeVerticalAgentController extends GetxController {
         timer.cancel();
         agentState.nueva_ronda_iniciando.value = false;
         agentState.countdown_ronda.value = 5; // Reset for next time
+        _syncTurnTimerState();
       }
     });
   }
@@ -1084,15 +2174,17 @@ class HomeVerticalAgentController extends GetxController {
         barrierColor: Colors.black.withOpacity(0.8),
       );
       //call api
-      RequestGenerico request =
-          await repository.usarTimeBank(partida!.id.toString());
+      Requestapuesta request = await _ejecutarAccionUnificada(
+        accion: "usar_timebank",
+        monto: "0",
+      );
       if (request.status == "success") {
         initializeTiempoTurno("20.0");
         await getInfoMesa();
-        Get.back();
+        _closeDialogIfOpen();
         update(["juego"]);
       } else {
-        Get.back();
+        _closeDialogIfOpen();
         Get.snackbar("Error", request.message,
             snackPosition: SnackPosition.BOTTOM,
             backgroundColor: Colors.red,
@@ -1104,6 +2196,8 @@ class HomeVerticalAgentController extends GetxController {
   @override
   void onClose() {
     _timer?.cancel(); // Safely cancel the timer if it's not null
+    _stopReadyPhaseTimer();
+    _cancelActionLoadingFailSafeTimer();
     super.onClose();
   }
 
@@ -1585,39 +2679,12 @@ class HomeVerticalAgentController extends GetxController {
       mostrarAccionNoPermitida();
       return;
     }
-    // Show the dialog with a loading indicator until the function completes
-    Get.dialog(
-      AlertDialog(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-        content: Center(
-          child: Column(
-            children: [
-              Image.asset('assets/images/logo_blanco.png', width: 300),
-              const SizedBox(
-                height: 20,
-              ),
-              const CircularProgressIndicator(), // Loading spinner
-              const SizedBox(
-                height: 20,
-              ),
-              const Text(
-                "Cargando...",
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 22,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-        ),
-      ),
-      barrierDismissible: false,
-      barrierColor: Colors.black.withOpacity(0.8),
-    );
+    if (_accionConLoadingEnCurso) {
+      debugPrint(
+          "[action-flow] action ignored while another action is in progress");
+      return;
+    }
+    _mostrarDialogoCargaAccion();
 
     try {
       // Execute the function passed to this method
@@ -1628,109 +2695,137 @@ class HomeVerticalAgentController extends GetxController {
         print("Code: ${response.code}");
         print("Error: ${response.message}");
         // If an error occurs, close the dialog and show the snackbar
-        Get.back();
-        Get.snackbar(
-          "Error",
-          response.message,
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
-        );
+        _cerrarDialogoCargaAccion();
+        _showErrorFeedback(response.message);
       } else {
         limpiarFichaLista();
         determinarTotales();
-        getInfoMesa();
-
-        // If successful, update the dialog to show the success message and actions
-        Get.back();
-
-        Get.dialog(
-          AlertDialog(
-            actions: [
-              ElevatedButton(
-                onPressed: () {
-                  Get.back();
-                  getInfoMesa(); // Call GetInfoMesa
-                },
-                child: const Text("Cerrar"),
-              ),
-            ],
-            backgroundColor: Colors.transparent,
-            elevation: 0,
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-            content: Center(
-              child: Column(
-                children: [
-                  Image.asset('assets/images/logo_blanco.png', width: 300),
-                  const SizedBox(
-                    height: 20,
-                  ),
-                  Text(
-                    response.message,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 22,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(
-                    height: 20,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          barrierDismissible: false,
-          barrierColor: Colors.black.withOpacity(0.8),
-        );
+        await getInfoMesa();
+        _cerrarDialogoCargaAccion();
+        if (Get.overlayContext != null &&
+            response.message.isNotEmpty &&
+            response.message.toLowerCase() != "ok") {
+          Get.snackbar(
+            "Acción enviada",
+            response.message,
+            snackPosition: SnackPosition.BOTTOM,
+            backgroundColor: Colors.green.shade700,
+            colorText: Colors.white,
+          );
+        }
       }
     } catch (e) {
       // Handle unexpected errors
-      Get.back();
-      Get.snackbar(
-        "Error",
-        "Ha ocurrido un error inesperado.",
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
+      _cerrarDialogoCargaAccion();
+      _showErrorFeedback("Ha ocurrido un error inesperado.");
     }
   }
 
   String getSuit(String palo) {
-    print(
-        "palo ---------------------------------------------------------: $palo");
-    switch (palo) {
+    final normalized = palo
+        .trim()
+        .toLowerCase()
+        .replaceAll("á", "a")
+        .replaceAll("é", "e")
+        .replaceAll("í", "i")
+        .replaceAll("ó", "o")
+        .replaceAll("ú", "u");
+    switch (normalized) {
       case "corazon":
+      case "corazones":
+      case "heart":
+      case "hearts":
+      case "h":
         return "♥";
       case "diamante":
+      case "diamantes":
+      case "diamond":
+      case "diamonds":
+      case "d":
         return "♦";
       case "pica":
+      case "picas":
+      case "espada":
+      case "espadas":
+      case "spade":
+      case "spades":
+      case "s":
         return "♠";
       case "trebol":
+      case "trebols":
+      case "treboles":
+      case "clubes":
+      case "club":
+      case "clubs":
+      case "c":
         return "♣";
       default:
         return "";
     }
   }
 
+  Future<Requestapuesta> _ejecutarAccionUnificada({
+    required String accion,
+    required String monto,
+  }) async {
+    final partidaActual = partida;
+    final bool placeholderPartida = partidaActual != null &&
+        partidaActual.id == 1 &&
+        agentState.jugadores.isEmpty;
+    if (partidaActual == null || partidaActual.id <= 0 || placeholderPartida) {
+      print("accion blocked: partida not hydrated");
+      Get.snackbar(
+        "Sincronización",
+        "Esperando sincronización de partida",
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+      return Requestapuesta(
+        status: "error",
+        code: 409,
+        message: "Esperando sincronización de partida",
+      );
+    }
+
+    final String? storedJugadorId = await _storage.read(key: "jugador_id");
+    final int? resolvedJugadorId = int.tryParse((storedJugadorId ?? "").trim());
+    if (resolvedJugadorId == null || resolvedJugadorId <= 0) {
+      print("accion blocked: jugador_id not hydrated");
+      Get.snackbar(
+        "Sincronización",
+        "Esperando sincronización de partida",
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+      return Requestapuesta(
+        status: "error",
+        code: 409,
+        message: "Esperando sincronización de partida",
+      );
+    }
+
+    return repository.accion(
+      mesa_id: partidaActual.mesaId.toString(),
+      partida_id: partidaActual.id.toString(),
+      jugador_id: resolvedJugadorId.toString(),
+      accion: accion,
+      monto: monto,
+      metadata: const <String, dynamic>{},
+    );
+  }
+
   Future<Requestapuesta> allIn() async {
-    String PartidaId = partida!.id.toString();
-    String RondaId = ronda!;
     String valor_ficha = totalFichas.toString();
-    String accion_jugador = "all_in";
-    Requestapuesta requestapuesta = await repository.apostar(
-        valor_ficha, PartidaId, RondaId, accion_jugador);
+    Requestapuesta requestapuesta = await _ejecutarAccionUnificada(
+      accion: "all_in",
+      monto: valor_ficha,
+    );
     return requestapuesta;
   }
 
   Future<Requestapuesta> call() async {
-    initializeTiempoTurno(partida!.tiempoTurno);
-    _timer!.cancel();
-    String PartidaId = partida!.id.toString();
-    String RondaId = ronda!;
     String valor_ficha = (apuestaMayor -
             (num.tryParse(
                     agentState.jugadorLocal!.value.detalle!.first.apuesta) ??
@@ -1739,37 +2834,41 @@ class HomeVerticalAgentController extends GetxController {
     print(agentState.jugadorLocal!.value.detalle!.first.apuesta);
     print(apuestaMayor);
     print(valor_ficha);
-    String accion_jugador = "igualar";
-    Requestapuesta requestapuesta = await repository.apostar(
-        valor_ficha, PartidaId, RondaId, accion_jugador);
+    Requestapuesta requestapuesta = await _ejecutarAccionUnificada(
+      accion: "call",
+      monto: valor_ficha,
+    );
+    if (requestapuesta.status == "success") {
+      initializeTiempoTurno(partida!.tiempoTurno);
+      _timer?.cancel();
+    }
     getInfoMesa();
     return requestapuesta;
   }
 
   Future<Requestapuesta> fold() async {
-    initializeTiempoTurno(partida!.tiempoTurno);
-    _timer!.cancel();
-    String PartidaId = partida!.id.toString();
-    String RondaId = ronda!;
-    String valor_ficha = totalFichas.toString();
-    String accion_jugador = "retirarse";
-    Requestapuesta requestapuesta = await repository.apostar(
-        valor_ficha, PartidaId, RondaId, accion_jugador);
+    Requestapuesta requestapuesta = await _ejecutarAccionUnificada(
+      accion: "fold",
+      monto: "0",
+    );
+    if (requestapuesta.status == "success") {
+      initializeTiempoTurno(partida!.tiempoTurno);
+      _timer?.cancel();
+    }
     getInfoMesa();
 
     return requestapuesta;
   }
 
   Future<Requestapuesta> check() async {
-    initializeTiempoTurno(partida!.tiempoTurno);
-    _timer!.cancel();
-
-    String PartidaId = partida!.id.toString();
-    String RondaId = ronda!;
-    String valor_ficha = "0";
-    String accion_jugador = "pasar";
-    Requestapuesta requestapuesta = await repository.apostar(
-        valor_ficha, PartidaId, RondaId, accion_jugador);
+    Requestapuesta requestapuesta = await _ejecutarAccionUnificada(
+      accion: "check",
+      monto: "0",
+    );
+    if (requestapuesta.status == "success") {
+      initializeTiempoTurno(partida!.tiempoTurno);
+      _timer?.cancel();
+    }
     getInfoMesa();
 
     return requestapuesta;
@@ -1779,12 +2878,11 @@ class HomeVerticalAgentController extends GetxController {
     pauseTimer();
     // initializeTiempoTurno(partida!.tiempoTurno);
     // _timer!.cancel();
-    String PartidaId = partida!.id.toString();
-    String RondaId = ronda!;
     String valor_ficha = (totalApuesta).toString();
-    String accion_jugador = "subir";
-    Requestapuesta requestapuesta = await repository.apostar(
-        valor_ficha, PartidaId, RondaId, accion_jugador);
+    Requestapuesta requestapuesta = await _ejecutarAccionUnificada(
+      accion: "raise",
+      monto: valor_ficha,
+    );
     if (requestapuesta.status == "success") {
       initializeTiempoTurno(partida!.tiempoTurno);
       _timer!.cancel();
@@ -1847,6 +2945,13 @@ class AgentGameState {
   final jugador_retirado = false.obs;
   final nueva_ronda_iniciando = false.obs;
   final countdown_ronda = 5.obs;
+  final espera_siguiente_partida = false.obs;
+  final ready_segundos_restantes = 0.obs;
+  final ready_jugadores_listos = 0.obs;
+  final ready_jugadores_totales = 0.obs;
+  final ready_jugadores_minimos = 0.obs;
+  final ready_local_confirmado = false.obs;
+  final modo_juego_actual = "semi_automatica".obs;
 
   Rx<Jugador>? jugador1;
   Rx<Jugador>? jugador2;
@@ -1876,6 +2981,12 @@ class AgentGameState {
     jugadores = [];
     jugadorLocal = null;
     estadosJugadores = {};
+    espera_siguiente_partida.value = false;
+    ready_segundos_restantes.value = 0;
+    ready_jugadores_listos.value = 0;
+    ready_jugadores_totales.value = 0;
+    ready_jugadores_minimos.value = 0;
+    ready_local_confirmado.value = false;
   }
 
   void asignarSilla(Jugador jugador, String silla) {

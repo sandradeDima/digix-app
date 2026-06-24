@@ -8,8 +8,8 @@ import 'app/routes/app_pages.dart';
 import 'app/utils/dependency_injection.dart';
 
 void main() async {
-  DependencyInjection.init();
   WidgetsFlutterBinding.ensureInitialized();
+  DependencyInjection.init();
   SystemChrome.setPreferredOrientations(
           [DeviceOrientation.portraitUp, DeviceOrientation.portraitDown])
       .then((value) {

@@ -50,7 +50,9 @@ class LoginController extends GetxController {
             await _repository.iniciarSesion(user, password);
         print("response iniciar sesion controller: ${response}");
         Jugador jugador = response.jugador;
-        await _storage.write(key: "jugador", value: jugador.id.toString());
+        final String jugadorId = response.jugador.id.toString();
+        await _storage.write(key: "jugador_id", value: jugadorId);
+        await _storage.write(key: "jugador", value: jugadorId);
         await _storage.write(
             key: "jugador_data", value: json.encode(jugador.toMap()));
         await _storage.write(key: "token", value: response.token);
@@ -64,16 +66,12 @@ class LoginController extends GetxController {
         cargandoDatos.value = false;
         mostrarMensaje(
             "Error al iniciar sesión", "Usuario o contraseña incorrectos");
-        Future.delayed(const Duration(seconds: 3), () {
-          Get.back();
-        });
+        update(["login"]);
       } catch (e) {
         print(e.toString());
         cargandoDatos.value = false;
         mostrarMensaje("Error al iniciar sesión", "Error desconocido");
-        Future.delayed(const Duration(seconds: 3), () {
-          Get.back();
-        });
+        update(["login"]);
       }
     }
   }

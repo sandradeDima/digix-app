@@ -24,10 +24,27 @@ class HomeRepository {
   Future<Requestapuesta> apostar(String valorFicha, String partida_id,
           String ronda_id, String accion_jugador) =>
       _api.apostar(valorFicha, partida_id, ronda_id, accion_jugador);
+  Future<Requestapuesta> accion({
+    required String mesa_id,
+    required String partida_id,
+    String? jugador_id,
+    required String accion,
+    String? monto,
+    Map<String, dynamic>? metadata,
+  }) =>
+      _api.accion(
+        mesa_id: mesa_id,
+        partida_id: partida_id,
+        jugador_id: jugador_id,
+        accion: accion,
+        monto: monto,
+        metadata: metadata,
+      );
   Future<Requestlogout> logout() => _api.logout();
   Future<RequestGenerico> usarTimeBank(String partida_id) =>
       _api.usarTimeBank(partida_id);
   Future<RequestGenerico> verificarVinculacion() => _api.verificarVinculacion();
-  Future<RequestGenerico> emitirEventoMesaAgente(String codigoMesa) => _api.emitirEventoMesaAgente(codigoMesa);
+  Future<RequestGenerico> emitirEventoMesaAgente(String codigoMesa) =>
+      _api.emitirEventoMesaAgente(codigoMesa);
   Future<bool> verificarToken() => _api.verificarToken();
 }

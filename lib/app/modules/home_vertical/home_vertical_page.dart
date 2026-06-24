@@ -89,7 +89,7 @@ class HomeVerticalPage extends StatelessWidget {
                             padding: EdgeInsets.all(10),
                             color: Colors.transparent,
                             child: Text(
-                              "La ronda fue finalizada esperando la decision del ganador",
+                              "Esperando decision de ganador",
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                   color: Colors.white,
@@ -98,76 +98,89 @@ class HomeVerticalPage extends StatelessWidget {
                             )),
                       ),
                     ),
-                if(_.pusherController.esperando_dealer.isTrue)
-                  Container(
-                    width: double.infinity,
-                    height: double.infinity,
-                    color: Colors.black.withOpacity(.7),
-                    child: Center(
-                      child: Text(
-                        "Todos los jugadores han hecho check. Esperando al dealer para mostrar la siguiente ronda de cartas...",
-                        style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  ),
-                if(_.pusherController.jugador_retirado.isTrue)
-                  Container(
-                    width: double.infinity,
-                    height: double.infinity,
-                    color: Colors.black.withOpacity(.7),
-                    child: Center(child: Text("Jugador retirado, esperando a que se reinicie el juego", style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.bold),),),
-                  ),
-                if(_.pusherController.nueva_ronda_iniciando.isTrue)
-                  Container(
-                    width: double.infinity,
-                    height: double.infinity,
-                    color: Colors.black.withOpacity(.8),
-                    child: Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            "RONDA NUEVA INICIANDO EN:",
-                            style: TextStyle(
+                  if (_.pusherController.esperando_dealer.isTrue)
+                    Container(
+                      width: double.infinity,
+                      height: double.infinity,
+                      color: Colors.black.withOpacity(.7),
+                      child: Center(
+                        child: Text(
+                          "Todos los jugadores han hecho check. Esperando al dealer para mostrar la siguiente ronda de cartas...",
+                          style: TextStyle(
                               color: Colors.white,
-                              fontSize: 32,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 2,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          SizedBox(height: 30),
-                          Obx(() => Container(
-                            width: 120,
-                            height: 120,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 4),
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [
-                                  Color(0xff4dd61d),
-                                  Color(0xff2c8a0f),
-                                ],
-                              ),
-                            ),
-                            child: Center(
-                              child: Text(
-                                _.pusherController.countdown_ronda.value.toString(),
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 48,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          )),
-                        ],
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold),
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                     ),
-                  )
+                  if (_.pusherController.jugador_retirado.isTrue)
+                    Container(
+                      width: double.infinity,
+                      height: double.infinity,
+                      color: Colors.black.withOpacity(.7),
+                      child: Center(
+                        child: Text(
+                          "Jugador retirado, esperando a que se reinicie el juego",
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 30,
+                              fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ),
+                  if (_.pusherController.nueva_ronda_iniciando.isTrue)
+                    Container(
+                      width: double.infinity,
+                      height: double.infinity,
+                      color: Colors.black.withOpacity(.8),
+                      child: Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              "RONDA NUEVA INICIANDO EN:",
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 32,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 2,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            SizedBox(height: 30),
+                            Obx(() => Container(
+                                  width: 120,
+                                  height: 120,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                        color: Colors.white, width: 4),
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        Color(0xff4dd61d),
+                                        Color(0xff2c8a0f),
+                                      ],
+                                    ),
+                                  ),
+                                  child: Center(
+                                    child: Text(
+                                      _.pusherController.countdown_ronda.value
+                                          .toString(),
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 48,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                )),
+                          ],
+                        ),
+                      ),
+                    )
                 ],
               ),
             )));
@@ -568,41 +581,47 @@ class MesaHome extends StatelessWidget {
                               ),
                             );
                           }),
-                          // add a 10 px space
-                          SizedBox(
-                            height: 10,
+                        // add a 10 px space
+                        SizedBox(
+                          height: 10,
+                        ),
+                        Container(
+                          width: 170,
+                          height: 50,
+                          padding: const EdgeInsets.symmetric(
+                              vertical: 1, horizontal: 30),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(0.3),
+                            borderRadius: BorderRadius.circular(10),
                           ),
-                            Container(
-                    width: 170,
-                    height: 50,
-                    padding:
-                        const EdgeInsets.symmetric(vertical: 1, horizontal: 30),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.3),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Column(
-                      children: [
-                        const Text(
-                          "TÚ",
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
+                          child: Column(
+                            children: [
+                              const Text(
+                                "TÚ",
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Text(
+                                "Bet: \$${_.CalcularApuestaTotal(_.pusherController.jugadorLocal?.value.detalle!.first.apuesta)}",
+                                style: const TextStyle(
+                                    color: Color(0xff71fdae),
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    height: .5),
+                              ),
+                            ],
                           ),
                         ),
                         Text(
-                          "Bet: \$${_.CalcularApuestaTotal(_.pusherController.jugadorLocal?.value.detalle!.first.apuesta)}",
-                          style: const TextStyle(
-                              color: Color(0xff71fdae),
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              height: .5),
+                          "Apuesta Minima: ",
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold),
                         ),
-                      ],
-                    ),
-                  ),
-                  Text("Apuesta Minima: ", style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
@@ -610,10 +629,23 @@ class MesaHome extends StatelessWidget {
                               children: [
                                 Row(
                                   children: [
-                                    Image.asset("assets/images/ficha_7.png", width: 24, height: 24),
+                                    Image.asset("assets/images/ficha_7.png",
+                                        width: 24, height: 24),
                                     SizedBox(width: 8),
-                                    Text("Raise: ", style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),),
-                                    Text((2*_.apuestaMayor).toString(), style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),),
+                                    Text(
+                                      "Raise: ",
+                                      style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold),
+                                    ),
+                                    Text(
+                                      (2 * _.apuestaMayor).toString(),
+                                      style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold),
+                                    ),
                                   ],
                                 ),
                               ],
@@ -625,16 +657,31 @@ class MesaHome extends StatelessWidget {
                               children: [
                                 Row(
                                   children: [
-                                    Image.asset("assets/images/ficha_amarilla.png", width: 24, height: 24),
+                                    Image.asset(
+                                        "assets/images/ficha_amarilla.png",
+                                        width: 24,
+                                        height: 24),
                                     SizedBox(width: 8),
-                                    Text("Call: ", style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),),
-                                    Text(_.apuestaMayor.toString(), style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),),
+                                    Text(
+                                      "Call: ",
+                                      style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold),
+                                    ),
+                                    Text(
+                                      _.apuestaMayor.toString(),
+                                      style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold),
+                                    ),
                                   ],
                                 ),
                               ],
                             ),
                           ],
-                        ),                        
+                        ),
                       ],
                     )),
 
@@ -976,45 +1023,45 @@ class MesaHome extends StatelessWidget {
                 //   ),
                 // ),
                 GetBuilder<HomeVerticalController>(
-  id: "pots",
-  builder: (_) {
-    if (_.sidePots.isEmpty) return const SizedBox.shrink();
+                  id: "pots",
+                  builder: (_) {
+                    if (_.sidePots.isEmpty) return const SizedBox.shrink();
 
-    return Positioned(
-      top: 150,
-      left: (MediaQuery.of(context).size.width / 2) - 135,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text(
-            "POTS:",
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 10),
-          SizedBox(
-            width: 180,
-            height: 100, // Height for 2 rows of pots
-            child: SingleChildScrollView(
-              scrollDirection: Axis.vertical,
-              child: Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 12,
-                runSpacing: 16,
-                children: _.sidePots
-                    .map((p) => _SidePotCard(pot: p))
-                    .toList(),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  },
-),
+                    return Positioned(
+                      top: 150,
+                      left: (MediaQuery.of(context).size.width / 2) - 135,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text(
+                            "POTS:",
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            width: 180,
+                            height: 100, // Height for 2 rows of pots
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.vertical,
+                              child: Wrap(
+                                alignment: WrapAlignment.center,
+                                spacing: 12,
+                                runSpacing: 16,
+                                children: _.sidePots
+                                    .map((p) => _SidePotCard(pot: p))
+                                    .toList(),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
                 // tu apuesta
                 // Positioned(
                 //   top: 450,
@@ -2286,8 +2333,8 @@ class PlayerSeatHome extends StatelessWidget {
                       decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(50),
                           image: DecorationImage(
-                              image:
-                                  NetworkImage(buildImageUrlHome(jugador.profilePhotoPath)),
+                              image: NetworkImage(
+                                  buildImageUrlHome(jugador.profilePhotoPath)),
                               fit: BoxFit.cover),
                           border: Border.all(color: _.colorBorde, width: 2)),
                     ),
@@ -2491,8 +2538,7 @@ class CuadroVerdeHome extends StatelessWidget {
                                                   _.apuestaMayor &&
                                               _.pusherController.jugadorLocal !=
                                                   null &&
-                                              _.pusherController.jugadorLocal!
-                                                      .value.detalle !=
+                                              _.pusherController.jugadorLocal!.value.detalle !=
                                                   null &&
                                               _
                                                       .pusherController
@@ -2503,13 +2549,10 @@ class CuadroVerdeHome extends StatelessWidget {
                                                       .es_turno ==
                                                   "1" &&
                                               _.totalFichas >= _.apuestaMayor &&
-                                              int.parse(_.pusherController
-                                                      .jugadorLocal!
-                                                      .value
-                                                      .saldo) >= _.apuestaMayor)
+                                              int.parse(_.pusherController.jugadorLocal!.value.saldo) >=
+                                                  _.apuestaMayor)
                                           ? _.mostrarMensaje(
-                                              "Apuesta realizada correctamente",
-                                              _.check)
+                                              "Apuesta realizada correctamente", _.check)
                                           : null;
                                     },
                                     child: Container(
@@ -2524,8 +2567,7 @@ class CuadroVerdeHome extends StatelessWidget {
                                                             .first
                                                             .apuesta)) ==
                                                     _.apuestaMayor &&
-                                                _.pusherController
-                                                        .jugadorLocal !=
+                                                _.pusherController.jugadorLocal !=
                                                     null &&
                                                 _.pusherController.jugadorLocal!
                                                         .value.detalle !=
@@ -2538,11 +2580,10 @@ class CuadroVerdeHome extends StatelessWidget {
                                                         .first
                                                         .es_turno ==
                                                     "1" &&
-                                                _.totalFichas >= _.apuestaMayor &&
-                                                int.parse(_.pusherController
-                                                        .jugadorLocal!
-                                                        .value
-                                                        .saldo) >= _.apuestaMayor)
+                                                _.totalFichas >=
+                                                    _.apuestaMayor &&
+                                                int.parse(_.pusherController.jugadorLocal!.value.saldo) >=
+                                                    _.apuestaMayor)
                                             ? LinearGradient(
                                                 begin: Alignment.topCenter,
                                                 end: Alignment.bottomCenter,
@@ -2579,14 +2620,13 @@ class CuadroVerdeHome extends StatelessWidget {
                                   GestureDetector(
                                     onTap: () {
                                       (_.apuestaMayor >
-                                                  (int.parse(
-                                                      _.CalcularApuestaTotal(_
-                                                          .pusherController
-                                                          .jugadorLocal
-                                                          ?.value
-                                                          .detalle!
-                                                          .first
-                                                          .apuesta))) &&
+                                                  (int.parse(_.CalcularApuestaTotal(_
+                                                      .pusherController
+                                                      .jugadorLocal
+                                                      ?.value
+                                                      .detalle!
+                                                      .first
+                                                      .apuesta))) &&
                                               _.pusherController.jugadorLocal !=
                                                   null &&
                                               _.pusherController.jugadorLocal!
@@ -2601,13 +2641,10 @@ class CuadroVerdeHome extends StatelessWidget {
                                                       .es_turno ==
                                                   "1" &&
                                               _.totalFichas >= _.apuestaMayor &&
-                                              int.parse(_.pusherController
-                                                      .jugadorLocal!
-                                                      .value
-                                                      .saldo) >= _.apuestaMayor)
+                                              int.parse(_.pusherController.jugadorLocal!.value.saldo) >=
+                                                  _.apuestaMayor)
                                           ? _.mostrarMensaje(
-                                              "Apuesta realizada correctamente",
-                                              _.call)
+                                              "Apuesta realizada correctamente", _.call)
                                           : null;
                                     },
                                     child: Container(
@@ -2624,11 +2661,8 @@ class CuadroVerdeHome extends StatelessWidget {
                                                   _.pusherController
                                                           .jugadorLocal !=
                                                       null &&
-                                                  _
-                                                          .pusherController
-                                                          .jugadorLocal!
-                                                          .value
-                                                          .detalle !=
+                                                  _.pusherController.jugadorLocal!
+                                                          .value.detalle !=
                                                       null &&
                                                   _
                                                           .pusherController
@@ -2638,11 +2672,10 @@ class CuadroVerdeHome extends StatelessWidget {
                                                           .first
                                                           .es_turno ==
                                                       "1" &&
-                                                  _.totalFichas >= _.apuestaMayor &&
-                                                  int.parse(_.pusherController
-                                                          .jugadorLocal!
-                                                          .value
-                                                          .saldo) >= _.apuestaMayor)
+                                                  _.totalFichas >=
+                                                      _.apuestaMayor &&
+                                                  int.parse(_.pusherController.jugadorLocal!.value.saldo) >=
+                                                      _.apuestaMayor)
                                               ? LinearGradient(
                                                   begin: Alignment.topCenter,
                                                   end: Alignment.bottomCenter,
@@ -2778,8 +2811,8 @@ class CuadroVerdeHome extends StatelessWidget {
                                                       .jugadorLocal !=
                                                   null)
                                               ? DecorationImage(
-                                                  image: NetworkImage(buildImageUrlHome(
-                                                      _
+                                                  image: NetworkImage(
+                                                      buildImageUrlHome(_
                                                           .pusherController
                                                           .jugadorLocal!
                                                           .value
@@ -3022,7 +3055,8 @@ class _SidePotCard extends StatelessWidget {
                 padding: EdgeInsets.only(left: i == 0 ? 0 : 6),
                 child: CircleAvatar(
                   radius: 11,
-                  backgroundImage: NetworkImage(buildImageUrlHome(pot.avatarUrls[i])),
+                  backgroundImage:
+                      NetworkImage(buildImageUrlHome(pot.avatarUrls[i])),
                 ),
               ),
             ),
@@ -3030,7 +3064,6 @@ class _SidePotCard extends StatelessWidget {
         ],
       );
 }
-
 
 class _CartaJugador extends StatelessWidget {
   String palo;

@@ -26,6 +26,7 @@
           "is_big_blind": true,
           "apuesta_ronda": 0,
           "apuesta_partida": 600,
+          "ultima_apuesta":"",
           "cartas_privadas": [
             { "valor": "A", "palo": "diamantes" },
             { "valor": "A", "palo": "trébol" }
@@ -47,6 +48,7 @@
           "is_big_blind": false,
           "apuesta_ronda": 300,
           "apuesta_partida": 900,
+          "ultima_apuesta":"",
           "cartas_privadas": [
             { "valor": "K", "palo": "corazones" },
             { "valor": "K", "palo": "picas" }
@@ -68,6 +70,7 @@
           "is_big_blind": false,
           "apuesta_ronda": 0,
           "apuesta_partida": 300,
+          "ultima_apuesta":"",
           "cartas_privadas": [
             { "valor": "Q", "palo": "corazones" },
             { "valor": "J", "palo": "corazones" }

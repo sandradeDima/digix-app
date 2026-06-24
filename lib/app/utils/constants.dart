@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 
 
 
-  const baseUrl = "https://digixpoker.dimadevelop.com/api/auth";
-  const urlPath = "https://digixpoker.dimadevelop.com/api/auth";
-  const uri = "https://digixpoker.dimadevelop.com";
-  var debug =true;
+  const baseUrl = "https://digixdev.on-forge.com/api/auth";
+  const urlPath = "https://digixdev.on-forge.com/api/auth";
+  const uri = "https://digixdev.on-forge.com";
+  var debug =false;
   log(String message){
     if(debug){
       print(message);
@@ -13,14 +13,14 @@ import 'package:flutter/material.dart';
   }
 
 
-  // // const baseUrl = "http://192.168.5.168:8000/api/auth";
-  // // const urlPath = "http://192.168.5.168:8000/api/auth";
-  // // const uri = "http://192.168.5.168:8000";
+  // const baseUrl = "http://192.168.5.202:8000/api/auth";
+  // const urlPath = "http://192.168.5.202:8000/api/auth";
+  // const uri = "http://192.168.5.202:8000";
 
   
-  // // const baseUrl = "http://10.0.2.2:8000/api/auth";
-  // // const urlPath = "http://10.0.2.2:8000/api/auth";
-  // // const uri = "http://10.0.2.2:8000";
+  // const baseUrl = "http://10.0.2.2:8000/api/auth";
+  // const urlPath = "http://10.0.2.2:8000/api/auth";
+  // const uri = "http://10.0.2.2:8000";
 
 
 // const String baseUrl =
